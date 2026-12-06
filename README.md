@@ -4,10 +4,12 @@ A personal, local-first daily time-management app. One screen shows the
 whole day as an interactive 24-hour timeline, with a Pomodoro timer,
 custom reminders, and prayer times — in English and Arabic (full RTL).
 
-> Status: MVP implemented and verified (v0.1.0, 2026-12-06). Unit/component
-> tests: 126/126 pass; E2E (Playwright, Chromium): 18/18 pass; lint and
-> typecheck clean; production build succeeds. See `CHANGELOG.md`.
-> The code has not been pushed to GitHub yet.
+> Status: v0.1.1, 2026-12-06 — MVP plus the five fixes from Abdullah's
+> first test round (readable activity labels, dialogs always on top,
+> "Current time" range label, settings without percentages or NaN, and
+> notification toasts). Unit/component tests: 172/172 pass; E2E
+> (Playwright, Chromium): 23/23 pass; lint and typecheck clean;
+> production build succeeds. See `CHANGELOG.md`.
 
 No accounts, no registration, no backend, no analytics. All data
 (activities, reminders, Pomodoro state, settings, notification history)
@@ -119,7 +121,10 @@ for sources, durations, and processing (trimmed to 0.5–3 s,
 loudness-normalised to −16 LUFS). If a file fails to decode, the engine
 synthesises a distinct fallback tone per category instead of crashing.
 Audio unlocks on the first user gesture (browser autoplay rules); until
-then the app never claims a sound played.
+then the app never claims a sound played. Every notification is also
+shown as a small toast with a message and an animated canvas visual,
+auto-dismissing after 15 seconds (deduped by the same fired-event log
+as the sounds, so one event never shows twice).
 
 ## Getting started
 

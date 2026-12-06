@@ -115,6 +115,12 @@ function usePrefersDark(): boolean {
       attributes: true,
       attributeFilter: ['class'],
     })
+    // Sync once on mount: the initializer above runs before the
+    // ThemeProvider's effect adds `.dark`, and under StrictMode the
+    // double-invoked effect can disconnect the first observer before its
+    // microtask fires — so the boot-time toggle would otherwise be missed
+    // and blocks would keep the light palette in dark mode.
+    update()
     if (typeof window.matchMedia === 'function') {
       const mq = window.matchMedia('(prefers-color-scheme: dark)')
       mq.addEventListener('change', update)
@@ -776,7 +782,7 @@ export function TimelineView({
               ['full', t('range.full', 'All day')],
               ['morning', t('range.morning', 'Morning')],
               ['afternoon', t('range.afternoon', 'Afternoon')],
-              ['around-now', t('range.aroundNow', 'Around now')],
+              ['around-now', t('range.aroundNow', 'Current time')],
             ] as [RangeKey, string][]
           ).map(([key, label]) => (
             <button
@@ -829,7 +835,7 @@ export function TimelineView({
       ) : null}
 
       {/* Grid: hour labels + interactive strip */}
-      <div className="flex min-h-0 flex-1">
+      <div className="relative flex min-h-0 flex-1">
         <div className="relative w-12 shrink-0 sm:w-14" aria-hidden="true">
           {hours.map((h) => (
             <span
@@ -897,6 +903,17 @@ export function TimelineView({
             const isSelected = selectedId === activity.id
             const isDragging =
               drag !== null && drag.kind !== 'create' && drag.id === activity.id
+            // Adaptive label: at this grid height (~0.4px per minute) even a
+            // 60-minute block is shorter than the stacked title + time +
+            // description rows, and `overflow-hidden` used to clip the text
+            // to nothing (a 30-minute block showed ~5px of its title).
+            // Short blocks therefore get one compact line (title + time);
+            // tall blocks keep the stacked layout. The block deliberately
+            // has NO overflow-hidden: a short block's label is allowed to
+            // spill below the coloured box (calendar-style) instead of
+            // being clipped invisible — the box keeps its true time span.
+            const durationMin = endMin - startMin
+            const compact = durationMin < 120
             return (
               <div
                 key={activity.id}
@@ -909,7 +926,9 @@ export function TimelineView({
                 onPointerDown={(e) => onBlockPointerDown(e, activity, null)}
                 onKeyDown={(e) => onBlockKeyDown(e, activity)}
                 onFocus={() => setSelectedId(activity.id)}
-                className={`absolute overflow-hidden rounded-md border px-2 py-1 text-start ${
+                className={`absolute rounded-md border text-start ${
+                  compact ? 'px-1.5 py-0' : 'px-2 py-1'
+                } ${
                   isSelected
                     ? 'z-20 ring-2 ring-blue-600 dark:ring-blue-400'
                     : 'z-10'
@@ -941,21 +960,41 @@ export function TimelineView({
                   }
                   className="absolute inset-x-0 bottom-0 h-2 cursor-ns-resize touch-none"
                 />
-                <div className="truncate text-xs font-semibold sm:text-sm">
-                  {activity.title}
-                </div>
-                <div className="truncate text-[11px] opacity-80">
-                  {formatMinutes(startMin, locale)} –{' '}
-                  {formatMinutes(endMin, locale)}
-                  {spansMidnight
-                    ? ` ${t('block.continuesShort', '↳ next day')}`
-                    : ''}
-                </div>
-                {activity.description ? (
-                  <div className="hidden truncate text-[11px] opacity-70 sm:block">
-                    {activity.description}
+                {compact ? (
+                  <div className="flex items-center gap-1 text-xs leading-4">
+                    <span className="min-w-0 flex-1 truncate font-semibold">
+                      {activity.title}
+                    </span>
+                    <span aria-hidden="true" className="shrink-0 opacity-60">
+                      ·
+                    </span>
+                    <span className="shrink-0 opacity-80">
+                      {formatMinutes(startMin, locale)} –{' '}
+                      {formatMinutes(endMin, locale)}
+                      {spansMidnight
+                        ? ` ${t('block.continuesShort', '↳ next day')}`
+                        : ''}
+                    </span>
                   </div>
-                ) : null}
+                ) : (
+                  <>
+                    <div className="pointer-events-none truncate text-xs font-semibold sm:text-sm">
+                      {activity.title}
+                    </div>
+                    <div className="pointer-events-none truncate text-[11px] opacity-80">
+                      {formatMinutes(startMin, locale)} –{' '}
+                      {formatMinutes(endMin, locale)}
+                      {spansMidnight
+                        ? ` ${t('block.continuesShort', '↳ next day')}`
+                        : ''}
+                    </div>
+                    {activity.description ? (
+                      <div className="pointer-events-none hidden truncate text-[11px] opacity-70 sm:block">
+                        {activity.description}
+                      </div>
+                    ) : null}
+                  </>
+                )}
               </div>
             )
           })}
@@ -974,7 +1013,9 @@ export function TimelineView({
             </div>
           ) : null}
 
-          {/* Now-line: ABOVE all layers */}
+          {/* Now-line: ABOVE all layers (the line only — its time chip
+              lives in the hour-label gutter below, so it never paints over
+              an activity block's text). */}
           {nowVisible ? (
             <div
               data-testid="now-line"
@@ -983,12 +1024,26 @@ export function TimelineView({
               style={{ top: `${pct(nowMin)}%` }}
             >
               <div className="h-0.5 w-full bg-red-600" />
-              <span className="absolute -top-2.5 start-1 rounded bg-red-600 px-1.5 py-0.5 text-[11px] font-medium text-white">
-                {formatClock(nowMs, timeZone, locale)}
-              </span>
             </div>
           ) : null}
         </div>
+
+        {/* Now-line time chip: in the hour-label gutter, aligned with the
+            line via the same percentage. The gutter is the only strip no
+            activity text ever occupies; inside the grid the chip used to
+            cover the title of whichever activity spans "now". */}
+        {nowVisible ? (
+          <span
+            data-testid="now-line-label"
+            aria-hidden="true"
+            className="pointer-events-none absolute start-0 z-40 flex w-12 -translate-y-1/2 justify-center sm:w-14"
+            style={{ top: `${pct(nowMin)}%` }}
+          >
+            <span className="rounded bg-red-600 px-1 py-0.5 text-[11px] font-medium whitespace-nowrap text-white">
+              {formatClock(nowMs, timeZone, locale)}
+            </span>
+          </span>
+        ) : null}
       </div>
 
       <p className="pt-2 text-center text-xs text-neutral-500 dark:text-neutral-400">

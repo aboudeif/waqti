@@ -35,6 +35,15 @@
     "unmute": "إلغاء الكتم",
     "volume": "مستوى الصوت"
   },
+  "notifications": {
+    "activityCompleted": "اكتمل النشاط: {{title}}",
+    "dismiss": "إغلاق",
+    "pomodoroBreakCompleted": "انتهت الاستراحة — حان وقت العودة إلى العمل",
+    "pomodoroWorkCompleted": "اكتملت جلسة العمل — حان وقت الاستراحة",
+    "prayerTime": "حان وقت {{prayer}}",
+    "reminderDue": "تذكير: {{title}}",
+    "reminderDueUntitled": "حان وقت التذكير"
+  },
   "pomodoro": {
     "autoTransition": "بدء الجلسة التالية تلقائيًا",
     "break": "استراحة",
@@ -182,7 +191,7 @@
     },
     "range": {
       "afternoon": "بعد الظهر",
-      "aroundNow": "حول الآن",
+      "aroundNow": "الوقت الحالي",
       "full": "اليوم كله",
       "label": "النطاق الزمني",
       "morning": "الصباح"

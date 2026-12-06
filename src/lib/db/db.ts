@@ -141,7 +141,9 @@ export async function ensureDefaults(): Promise<void> {
 
 export async function getSettings(): Promise<Settings> {
   const s = await db.settings.get('singleton');
-  if (s) return s;
+  // Heal on read: an older/partial row (e.g. missing volume keys) is served
+  // complete, so no consumer can ever see an undefined volume.
+  if (s) return { ...DEFAULT_SETTINGS, ...s, volumes: healVolumes(s.volumes) };
   await db.settings.put({ ...DEFAULT_SETTINGS });
   return { ...DEFAULT_SETTINGS };
 }
@@ -151,10 +153,28 @@ export async function saveSettings(patch: Partial<Omit<Settings, 'id'>>): Promis
   const next: Settings = {
     ...current,
     ...patch,
-    volumes: { ...current.volumes, ...(patch.volumes ?? {}) },
+    volumes: healVolumes({ ...current.volumes, ...(patch.volumes ?? {}) }),
   };
   await db.settings.put(next);
   return next;
+}
+
+/**
+ * Heal a possibly partial volumes object: missing, non-numeric, non-finite,
+ * or out-of-range keys fall back to the default (0.8) / are clamped to [0, 1].
+ * Pure function, unit-tested in src/lib/db/__tests__/db.test.ts.
+ */
+export function healVolumes(volumes: unknown): Volumes {
+  const v = isRecord(volumes) ? volumes : {};
+  const out: Volumes = { ...DEFAULT_VOLUMES };
+  (Object.keys(DEFAULT_VOLUMES) as (keyof Volumes)[]).forEach((key) => {
+    const value = v[key];
+    out[key] =
+      typeof value === 'number' && Number.isFinite(value)
+        ? Math.min(1, Math.max(0, value))
+        : DEFAULT_VOLUMES[key];
+  });
+  return out;
 }
 
 /** Deterministic dedup id: kind + entity + the UTC minute bucket. */

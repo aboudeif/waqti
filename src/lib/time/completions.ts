@@ -1,6 +1,7 @@
 import type { Activity, FiredKind } from '../db/db'
 import { firedEventId, hasFired, markFired } from '../db/db'
 import { DEFAULT_TIME_ZONE, isSameDay, playActivitySound } from './timeService'
+import { showToast } from '../../features/notifications/toastStore'
 
 /**
  * Activity-completion scheduler (doc 02 FR-A10, doc 03 §5).
@@ -61,6 +62,10 @@ export async function checkActivityCompletions(
       continue
     }
     fired.push(activity)
+    // Toast alongside the sound, after the firing is recorded — the
+    // persisted log above guarantees this runs once per completion, and
+    // the toast store dedups by the same id if this is ever re-entered.
+    showToast({ id, kind: 'activity', title: activity.title })
     try {
       if (opts.playSound) await opts.playSound()
       else await playActivitySound()

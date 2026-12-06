@@ -1,7 +1,11 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi, beforeEach } from 'vitest'
 import type { Activity } from '../../../lib/db/db'
 import { checkActivityCompletions, type FiredStore } from '../completions'
 import { epochMsForToday } from '../timeService'
+import {
+  getToasts,
+  resetToastStore,
+} from '../../../features/notifications/toastStore'
 
 function activity(id: string, startMin: number, endMin: number, dayMs: number): Activity {
   return {
@@ -31,6 +35,31 @@ function memoryStore(): FiredStore & { fired: Set<string> } {
 describe('checkActivityCompletions', () => {
   const day = Date.UTC(2026, 5, 1, 12, 0) // midday Jun 1 2026 (Cairo)
   const tz = 'Africa/Cairo'
+
+  beforeEach(() => {
+    resetToastStore()
+  })
+
+  it('shows one toast when an activity completes, and none on a repeat tick', async () => {
+    const store = memoryStore()
+    const a = activity('a', 600, 630, day) // ends 10:30
+    const fired = await checkActivityCompletions([a], a.endMs + 60_000, {
+      timeZone: tz,
+      firedStore: store,
+    })
+    expect(fired).toEqual([a])
+    expect(getToasts()).toHaveLength(1)
+    expect(getToasts()[0]).toMatchObject({
+      kind: 'activity',
+      title: 'Activity a',
+    })
+    // Second tick: no duplicate firing, no duplicate toast.
+    await checkActivityCompletions([a], a.endMs + 120_000, {
+      timeZone: tz,
+      firedStore: store,
+    })
+    expect(getToasts()).toHaveLength(1)
+  })
 
   it('fires once at endMs + 60s and never again', async () => {
     const store = memoryStore()

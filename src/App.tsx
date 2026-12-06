@@ -6,6 +6,7 @@ import PomodoroTimer from './features/pomodoro/PomodoroTimer'
 import Reminders from './features/reminders/Reminders'
 import PrayerFooter from './features/prayer/PrayerFooter'
 import SettingsDialog from './features/settings/SettingsDialog'
+import NotificationToasts from './features/notifications/NotificationToasts'
 import { DEFAULT_TIME_ZONE, formatDay, getNowMs } from './lib/time/timeService'
 import { useNowMs } from './lib/time/useNow'
 
@@ -100,6 +101,9 @@ export default function App() {
       {settingsOpen ? (
         <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
       ) : null}
+
+      {/* Notification toasts: fixed overlay, mounted once at the app root. */}
+      <NotificationToasts />
     </div>
   )
 }

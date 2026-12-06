@@ -4,6 +4,52 @@ All notable changes to Waqti (وقتي) are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] — 2026-12-06
+
+Patch release fixing the five issues Abdullah reported after testing
+the 0.1.0 MVP.
+
+### Fixed
+
+- **Activity text invisible in shaded blocks** — short blocks clipped
+  their labels (`overflow-hidden` on a ~10 px tall 30-minute block hid
+  a 20 px title line). Labels now spill below the box calendar-style
+  (compact `Title · 09:00–10:00` line under 120 minutes), the now-line
+  time chip moved into the hour-label gutter so it no longer covers the
+  title of the activity spanning "now", and a dark-mode boot race that
+  left light palette colours on a dark background is fixed. Spilled
+  labels are `pointer-events-none`, so drag-to-create still works on the
+  space below a block (a regression from the spill was caught by the
+  overlap e2e test and fixed in the same release).
+- **Timeline layers painting above dialogs** — the dialog backdrop and
+  popup had no z-index while timeline layers use z-10…z-40; both now
+  use z-50, so SettingsDialog and ActivityDialog always render on top.
+- **Time-range option renamed** — "حول الآن" / "Around now" is now
+  "الوقت الحالي" / "Current time".
+- **Settings percentages removed; NaN% fixed** — the volume percentage
+  display is gone. Root cause: a volume key missing from the persisted
+  `volumes` object reached the slider as `undefined`
+  (`Math.round(undefined * 100)` → NaN), and the NaN was then persisted
+  back to Dexie. Missing/non-finite/out-of-range volume keys are now
+  defaulted (0.8) and clamped to [0, 1] at every boundary: settings
+  store, dialog, audio engine, and `getSettings`/`saveSettings` in
+  `db.ts` (which now heal partial rows on read and write).
+- **Notification toasts (new)** — every notification (activity
+  completed, Pomodoro transitions, reminder due, prayer time) now also
+  shows a small toast with a message and an animated canvas visual
+  (progress ring + checkmark, per-category colour; static frame under
+  `prefers-reduced-motion`), auto-dismissing after 15 seconds, with a
+  manual dismiss button. Toasts are deduped by the same fired-event id
+  as the sounds, so one event never shows twice and old notifications
+  never replay on reopen.
+
+### Tests
+
+- Vitest: 172 tests passing (21 files), up from 127. Playwright E2E:
+  23 tests passing, up from 19. The overlap e2e test caught a real
+  regression from the label-spill fix (spilled labels intercepted
+  drag-create below a block) and now guards it.
+
 ## [0.1.0] — 2026-12-06
 
 The first MVP release: the complete single-screen daily time manager,

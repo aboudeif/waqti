@@ -1,5 +1,6 @@
 import {
   DEFAULT_SETTINGS,
+  DEFAULT_VOLUMES,
   getSettings,
   saveSettings,
   type Settings,
@@ -44,6 +45,29 @@ function writeMirror(settings: Settings): void {
   }
 }
 
+/**
+ * Complete a partial volumes object: every key ends up a finite number in
+ * [0, 1]. Missing keys, non-numbers, NaN/Infinity and out-of-range values
+ * fall back to the default (0.8) / are clamped. A stored settings row
+ * whose `volumes` is missing a key (older build, partial write, future
+ * key added without a migration) must never reach a slider as `undefined`
+ * — an undefined volume renders as "NaN%" and Base UI reports NaN back
+ * for it, which then gets persisted.
+ */
+export function normalizeVolumes(
+  partial: Partial<Volumes> | null | undefined,
+): Volumes {
+  const volumes: Volumes = { ...DEFAULT_VOLUMES }
+  if (!partial || typeof partial !== 'object') return volumes
+  ;(Object.keys(volumes) as (keyof Volumes)[]).forEach((key) => {
+    const value = partial[key]
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      volumes[key] = Math.min(1, Math.max(0, value))
+    }
+  })
+  return volumes
+}
+
 /** Validate a stored/partial settings object; unknown values fall back to defaults. */
 export function mergeSettings(
   partial: Partial<Settings> | null | undefined,
@@ -85,14 +109,7 @@ export function mergeSettings(
   if (typeof partial.soundsEnabled === 'boolean')
     next.soundsEnabled = partial.soundsEnabled
   if (partial.volumes && typeof partial.volumes === 'object') {
-    const volumes: Volumes = { ...base.volumes }
-    ;(Object.keys(volumes) as (keyof Volumes)[]).forEach((key) => {
-      const value = (partial.volumes as Partial<Volumes>)[key]
-      if (typeof value === 'number' && Number.isFinite(value)) {
-        volumes[key] = Math.min(1, Math.max(0, value))
-      }
-    })
-    next.volumes = volumes
+    next.volumes = normalizeVolumes(partial.volumes)
   }
   return next
 }
@@ -121,7 +138,9 @@ export async function persistSettings(patch: SettingsPatch): Promise<Settings> {
   const next: Settings = {
     ...current,
     ...patch,
-    volumes: { ...current.volumes, ...(patch.volumes ?? {}) },
+    // Normalize so a patch can never write a missing/non-finite volume
+    // (e.g. NaN from a slider interaction) back into storage.
+    volumes: normalizeVolumes({ ...current.volumes, ...(patch.volumes ?? {}) }),
   }
   writeMirror(next)
   if (dbAvailable()) {

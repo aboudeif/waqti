@@ -35,6 +35,29 @@ export interface AudioSettings {
 const MAX_CONCURRENT = 3;
 const START_SPACING_MS = 150;
 
+/**
+ * Complete a partial volumes object: every key ends up a finite number in
+ * [0, 1]; missing/non-finite keys fall back to the default. Kept local so
+ * the engine never depends on the settings store — same rule as
+ * settingsStore.normalizeVolumes. The engine reads settings through the
+ * raw Dexie row (getSettings), which carries no validation, so an
+ * undefined volume here would set a gain to undefined/NaN and break the
+ * `<= 0` mute check in play().
+ */
+function normalizeVolumes(
+  volumes: Partial<Volumes> | null | undefined,
+): Volumes {
+  const next: Volumes = { ...DEFAULT_VOLUMES };
+  if (!volumes || typeof volumes !== 'object') return next;
+  (Object.keys(next) as (keyof Volumes)[]).forEach((key) => {
+    const value = volumes[key];
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      next[key] = Math.min(1, Math.max(0, value));
+    }
+  });
+  return next;
+}
+
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -139,7 +162,9 @@ class AudioEngine {
 
   /** Apply already-loaded settings (volumes / mute / enabled). */
   applySettings(settings: AudioSettings): void {
-    this.volumes = { ...settings.volumes };
+    // Normalize: never trust the incoming volumes object to be complete —
+    // every gain below reads this.volumes[key] and must get a number.
+    this.volumes = normalizeVolumes(settings.volumes);
     this.muted = settings.muted;
     this.soundsEnabled = settings.soundsEnabled;
     if (this.masterGain) {

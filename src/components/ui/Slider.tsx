@@ -4,8 +4,11 @@ import { cx } from './cx'
 
 /**
  * Single-value slider (Base UI). Base UI's value is an array; this wrapper
- * exposes a plain number API. Value is shown as a percentage when
- * `showValue` is set.
+ * exposes a plain number API. Values are always finite: a non-finite
+ * `value` falls back to `min` (or 0), and non-finite values coming back
+ * from the slider are never forwarded — so the slider can neither hold
+ * nor emit NaN (Base UI derives NaN from an undefined value and reports
+ * it back through onValueChange/onValueCommitted).
  */
 
 export interface SliderFieldProps extends Omit<
@@ -16,24 +19,38 @@ export interface SliderFieldProps extends Omit<
   onValueChange?: (value: number) => void
   /** Called when the user releases the thumb / commits a keyboard change. */
   onValueCommitted?: (value: number) => void
-  showValue?: boolean
   className?: string
+}
+
+/** The value if finite, otherwise `fallback`. */
+function finiteOr(value: number, fallback: number): number {
+  return Number.isFinite(value) ? value : fallback
 }
 
 export function SliderField({
   value,
   onValueChange,
   onValueCommitted,
-  showValue,
   className,
   ...props
 }: SliderFieldProps) {
+  const min =
+    typeof props.min === 'number' && Number.isFinite(props.min)
+      ? props.min
+      : 0
+  const safeValue = finiteOr(value, min)
   return (
     <span className={cx('flex items-center gap-3', className)}>
       <Slider.Root
-        value={[value]}
-        onValueChange={(values) => onValueChange?.(values[0] ?? 0)}
-        onValueCommitted={(values) => onValueCommitted?.(values[0] ?? 0)}
+        value={[safeValue]}
+        onValueChange={(values) => {
+          const next = values[0]
+          if (Number.isFinite(next)) onValueChange?.(next)
+        }}
+        onValueCommitted={(values) => {
+          const next = values[0]
+          if (Number.isFinite(next)) onValueCommitted?.(next)
+        }}
         {...props}
       >
         <Slider.Control className="flex w-full touch-none items-center py-2 select-none">
@@ -46,11 +63,6 @@ export function SliderField({
           </Slider.Track>
         </Slider.Control>
       </Slider.Root>
-      {showValue ? (
-        <span className="w-10 shrink-0 text-end text-sm tabular-nums text-[var(--muted)]">
-          {Math.round(value * 100)}%
-        </span>
-      ) : null}
     </span>
   )
 }

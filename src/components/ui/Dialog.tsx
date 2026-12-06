@@ -6,6 +6,12 @@ import { cx } from './cx'
  * Dialog primitives (Base UI). Logical classes only — the popup is centred
  * with inset-inline-start + a direction-aware translate so it stays
  * centred in both LTR and RTL.
+ *
+ * Backdrop and popup both carry z-50: they render through a portal into
+ * <body> with no z-index of their own, while the timeline layers use
+ * z-10 (blocks) up to z-40 (now-line) in the same root stacking context —
+ * without an explicit z-index the shaded blocks and the now-line painted
+ * straight over the dialog.
  */
 
 export function DialogRoot(props: ComponentProps<typeof Dialog.Root>) {
@@ -24,7 +30,10 @@ export function DialogBackdrop({
 }) {
   return (
     <Dialog.Backdrop
-      className={cx('fixed inset-0 bg-black/50 transition-opacity', className)}
+      className={cx(
+        'fixed inset-0 z-50 bg-black/50 transition-opacity',
+        className,
+      )}
       {...props}
     />
   )
@@ -39,7 +48,7 @@ export function DialogPopup({
   return (
     <Dialog.Popup
       className={cx(
-        'fixed start-1/2 top-1/2 max-h-[85dvh] w-full max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto',
+        'fixed start-1/2 top-1/2 z-50 max-h-[85dvh] w-full max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto',
         'rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6 text-[var(--foreground)] shadow-lg',
         'outline-none rtl:translate-x-1/2',
         className,

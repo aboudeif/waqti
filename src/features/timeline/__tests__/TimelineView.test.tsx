@@ -29,10 +29,17 @@ const TZ = 'Africa/Cairo'
 // Real "today" (no fake timers: fake timers stall RTL's async queries).
 const DAY = epochMsForToday(720, TZ)
 
-function makeActivity(id: string, title: string, startMin: number, endMin: number): Activity {
+function makeActivity(
+  id: string,
+  title: string,
+  startMin: number,
+  endMin: number,
+  description?: string,
+): Activity {
   return {
     id,
     title,
+    description,
     startMs: epochMsForToday(startMin, TZ, DAY),
     endMs: epochMsForToday(endMin, TZ, DAY),
     colorId: 'blue',
@@ -118,8 +125,9 @@ describe('TimelineView', () => {
     expect(screen.getByText('23:00')).toBeInTheDocument()
     expect(screen.getByTestId('now-line')).toBeInTheDocument()
     expect(screen.getByTestId('elapsed-overlay')).toBeInTheDocument()
-    // The now-line label shows the real current time in Cairo.
-    expect(screen.getByTestId('now-line')).toHaveTextContent(
+    // The now-line label shows the real current time in Cairo. It lives
+    // in the hour-label gutter (see below), not inside the now-line div.
+    expect(screen.getByTestId('now-line-label')).toHaveTextContent(
       new Intl.DateTimeFormat('en', {
         hour: '2-digit',
         minute: '2-digit',
@@ -233,5 +241,90 @@ describe('TimelineView', () => {
     const block = await screen.findByTestId('activity-block-late')
     expect(block).toHaveTextContent('23:00 – 01:00')
     expect(block).toHaveTextContent('next day')
+  })
+
+  it('labels the time range around now as "Current time"', () => {
+    render(<TimelineView timeZone={TZ} dateMs={DAY} />)
+    expect(
+      screen.getByRole('button', { name: 'Current time' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Around now')).not.toBeInTheDocument()
+  })
+
+  it('shows a 30-minute activity title and time on one compact line', async () => {
+    store.activities = [makeActivity('short', 'Standup call', 570, 600)]
+    render(<TimelineView timeZone={TZ} dateMs={DAY} />)
+    const block = await screen.findByTestId('activity-block-short')
+    // Regression: the old overflow-hidden clipped a 30-minute block's
+    // title to a ~5px sliver; the label must be allowed to spill below
+    // the box instead of being clipped invisible.
+    expect(block).not.toHaveClass('overflow-hidden')
+    expect(block).toHaveTextContent('Standup call')
+    expect(screen.getByText('09:30 – 10:00')).toBeInTheDocument()
+  })
+
+  it('still shows the title of a 5-minute activity', async () => {
+    store.activities = [makeActivity('tiny', 'Quick call', 600, 605)]
+    render(<TimelineView timeZone={TZ} dateMs={DAY} />)
+    const block = await screen.findByTestId('activity-block-tiny')
+    expect(block).not.toHaveClass('overflow-hidden')
+    expect(block).toHaveTextContent('Quick call')
+    expect(screen.getByText('10:00 – 10:05')).toBeInTheDocument()
+  })
+
+  it('shows title, time and description on a two-hour activity', async () => {
+    store.activities = [
+      makeActivity('long', 'Deep work block', 720, 840, 'Focus time'),
+    ]
+    render(<TimelineView timeZone={TZ} dateMs={DAY} />)
+    const block = await screen.findByTestId('activity-block-long')
+    expect(block).toHaveTextContent('Deep work block')
+    expect(screen.getByText('12:00 – 14:00')).toBeInTheDocument()
+    expect(block).toHaveTextContent('Focus time')
+  })
+
+  it('keeps the elapsed overlay below the activity blocks', async () => {
+    store.activities = [makeActivity('a1', 'Workout', 540, 660)]
+    render(<TimelineView timeZone={TZ} dateMs={DAY} />)
+    const block = await screen.findByTestId('activity-block-a1')
+    const overlay = screen.getByTestId('elapsed-overlay')
+    // The overlay carries no z-index (paints below the z-10 blocks) and
+    // comes before them in DOM order — it must never cover activity text.
+    expect(overlay.className).not.toMatch(/z-\d+/)
+    expect(block).toHaveClass('z-10')
+    expect(
+      overlay.compareDocumentPosition(block) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  })
+
+  it('renders the now-line label in the gutter, not over the blocks', async () => {
+    store.activities = [makeActivity('a1', 'Workout', 540, 660)]
+    render(<TimelineView timeZone={TZ} dateMs={DAY} />)
+    const label = await screen.findByTestId('now-line-label')
+    // The label is a sibling of the grid (in the hour-label gutter), so
+    // the red chip can never paint over an activity block's text, while
+    // the line itself stays above all layers.
+    expect(label.closest('[data-testid="timeline-grid"]')).toBeNull()
+    expect(screen.getByTestId('now-line')).toHaveTextContent('')
+    expect(screen.getByTestId('now-line')).toHaveClass('z-40')
+  })
+
+  it('switches activity text to the dark palette when .dark is added', async () => {
+    store.activities = [makeActivity('a1', 'Workout', 540, 660)]
+    render(<TimelineView timeZone={TZ} dateMs={DAY} />)
+    const block = await screen.findByTestId('activity-block-a1')
+    expect(block).toHaveStyle({ color: 'rgb(30, 64, 175)' })
+    // Regression: the palette used to stay on the light colours when the
+    // `.dark` class landed after mount (the boot-time toggle was missed),
+    // leaving dark text on a dark background.
+    document.documentElement.classList.add('dark')
+    try {
+      await waitFor(() =>
+        expect(block).toHaveStyle({ color: 'rgb(191, 219, 254)' }),
+      )
+    } finally {
+      document.documentElement.classList.remove('dark')
+    }
   })
 })

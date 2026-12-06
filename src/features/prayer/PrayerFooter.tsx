@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Settings } from '../../lib/db/db'
+import { firedEventId, hasFired, markFired } from '../../lib/db/db'
 import '../../lib/i18n/i18n'
 import { useNowMs } from '../../lib/time/useNow'
 import { audioEngine } from '../../features/audio/audioEngine'
+import { showToast } from '../notifications/toastStore'
 import { getCityOrDefault } from './cities'
 import {
   cityLocalDateKey,
@@ -139,6 +141,22 @@ export default function PrayerFooter({
       }),
     )
     onPrayerTime?.(activePrayer, timeMs)
+    // Toast for the prayer, deduped through the persisted fired-event log
+    // so a reopen inside the same prayer minute never replays it. The
+    // check is async (Dexie) and must not delay the sound/callback above,
+    // which existing callers observe synchronously. Storage failure falls
+    // back to showing the toast once — `firedRef` above still prevents
+    // duplicates within this session, and the toast store dedups by id.
+    void (async () => {
+      const id = firedEventId('prayer', activePrayer, timeMs)
+      try {
+        if (await hasFired(id)) return
+        await markFired('prayer', activePrayer, timeMs)
+      } catch {
+        // Storage unavailable — fall through and show the toast once.
+      }
+      showToast({ id, kind: 'prayer', title: activePrayer })
+    })()
   }, [activePrayer, times, onPrayerTime])
 
   const nowDate = new Date(nowMs)

@@ -22,6 +22,7 @@ import {
 } from '../../lib/db/db';
 import { audioEngine } from '../audio/audioEngine';
 import type { AudioCategory } from '../audio/sounds';
+import { showToast } from '../notifications/toastStore';
 import {
   advanceTimer,
   formatCountdown,
@@ -163,6 +164,13 @@ export default function PomodoroTimer() {
             if (await hasFired(id)) continue;
             await markFired('pomodoro', 'singleton', tr.endedAtMs);
             if (atNow - tr.endedAtMs > FRESH_TRANSITION_MS) continue;
+            // Toast alongside the sound, for fresh transitions only —
+            // stale recoveries stay silent, as before.
+            showToast({
+              id,
+              kind:
+                tr.type === 'workComplete' ? 'pomodoroWork' : 'pomodoroBreak',
+            });
             const category: AudioCategory =
               tr.type === 'workComplete'
                 ? 'pomodoroWorkComplete'
@@ -272,7 +280,13 @@ export default function PomodoroTimer() {
         );
         await saveState(state);
         for (const tr of transitions) {
+          const id = firedEventId('pomodoro', 'singleton', tr.endedAtMs);
           await markFired('pomodoro', 'singleton', tr.endedAtMs);
+          showToast({
+            id,
+            kind:
+              tr.type === 'workComplete' ? 'pomodoroWork' : 'pomodoroBreak',
+          });
           void audioEngine.play(
             tr.type === 'workComplete'
               ? 'pomodoroWorkComplete'

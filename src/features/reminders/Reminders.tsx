@@ -20,6 +20,7 @@ import {
 } from '../../lib/db/db'
 import { audioEngine } from '../audio/audioEngine'
 import { categoryForSoundId, REMINDER_SOUND_OPTIONS } from '../audio/sounds'
+import { showToast } from '../notifications/toastStore'
 import {
   formatReminderTime,
   hasTriggered,
@@ -105,6 +106,10 @@ export default function Reminders() {
             const id = reminderFiredId(r)
             if (await hasFired(id)) continue
             await markFired('reminder', r.id, r.timeMs)
+            // Toast alongside the sound; the fired-event log above (and
+            // the toast store's seen-id set) guarantee one toast per due
+            // reminder, never a replay.
+            showToast({ id, kind: 'reminder', title: r.title ?? '' })
             const updated: Reminder = { ...r, triggeredAt: atNow }
             await saveReminder(updated)
             const result = await audioEngine.play(categoryForSoundId(r.soundId))

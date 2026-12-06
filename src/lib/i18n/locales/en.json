@@ -35,6 +35,15 @@
     "unmute": "Unmute",
     "volume": "Volume"
   },
+  "notifications": {
+    "activityCompleted": "Activity completed: {{title}}",
+    "dismiss": "Dismiss",
+    "pomodoroBreakCompleted": "Break over — time to get back to work",
+    "pomodoroWorkCompleted": "Work session complete — time for a break",
+    "prayerTime": "It's time for {{prayer}}",
+    "reminderDue": "Reminder: {{title}}",
+    "reminderDueUntitled": "Reminder due"
+  },
   "pomodoro": {
     "autoTransition": "Auto-start next session",
     "break": "Break",
@@ -182,7 +191,7 @@
     },
     "range": {
       "afternoon": "Afternoon",
-      "aroundNow": "Around now",
+      "aroundNow": "Current time",
       "full": "All day",
       "label": "Time range",
       "morning": "Morning"

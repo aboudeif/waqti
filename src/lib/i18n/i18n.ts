@@ -8,7 +8,7 @@ import ar from './locales/ar.json'
  *
  * - English is the default language; Arabic is fully translated.
  * - Namespaces: 'common', 'timeline', 'pomodoro', 'reminders', 'prayer',
- *   'settings'. This stream owns the locale JSON files; other streams use
+ *   'settings', 'notifications'. This stream owns the locale JSON files; other streams use
  *   t('timeline:…') etc. with English defaultValues until their keys land.
  * - Dates/times are NOT formatted by i18next: callers use Intl with the
  *   locale returned by localeForLanguage() and the configured IANA zone.
@@ -29,6 +29,7 @@ export const NAMESPACES = [
   'reminders',
   'prayer',
   'settings',
+  'notifications',
 ] as const
 
 export function isSupportedLanguage(

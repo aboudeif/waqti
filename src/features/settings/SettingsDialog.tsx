@@ -31,7 +31,7 @@ import {
 } from '../prayer/cities'
 import { PRAYER_METHODS, methodDisplayName } from '../prayer/methods'
 import { useSettings } from './useSettings'
-import type { SettingsPatch } from './settingsStore'
+import { normalizeVolumes, type SettingsPatch } from './settingsStore'
 
 export interface SettingsDialogProps {
   open: boolean
@@ -122,7 +122,12 @@ export default function SettingsDialog({
     },
     [update],
   )
-  const [volumes, setVolumes] = useState<Volumes>(settings.volumes)
+  // Local slider state, always complete finite volumes: settings handed
+  // over with a missing/partial `volumes` object (older stored row) must
+  // never reach a slider as `undefined` (renders "NaN%").
+  const [volumes, setVolumes] = useState<Volumes>(() =>
+    normalizeVolumes(settings.volumes),
+  )
   const [prevSettingsVolumes, setPrevSettingsVolumes] = useState<Volumes>(
     settings.volumes,
   )
@@ -131,7 +136,7 @@ export default function SettingsDialog({
   // a slider never triggers a cascading render.)
   if (settings.volumes !== prevSettingsVolumes) {
     setPrevSettingsVolumes(settings.volumes)
-    setVolumes(settings.volumes)
+    setVolumes(normalizeVolumes(settings.volumes))
   }
   const [geoStatus, setGeoStatus] = useState<GeoStatus>('idle')
   const [geoMessage, setGeoMessage] = useState<string>('')
@@ -471,7 +476,6 @@ export default function SettingsDialog({
                     max={1}
                     step={0.05}
                     value={volumes[key]}
-                    showValue
                     onValueChange={(value) =>
                       setVolumes((prev) => ({ ...prev, [key]: value }))
                     }
