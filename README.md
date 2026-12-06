@@ -16,6 +16,16 @@ No accounts, no registration, no backend, no analytics. All data
 lives in the browser: IndexedDB (Dexie.js) for data, `localStorage` for
 small preferences. Nothing leaves the device.
 
+## Screenshots
+
+![Arabic RTL light mode — daily timeline with Pomodoro and prayer times](screenshots/screenshot-01-timeline-ar-light.png)
+
+*Arabic (RTL) light mode: the 24-hour timeline, the Pomodoro timer, and the prayer times in the footer.*
+
+![English dark mode — editing an activity](screenshots/screenshot-02-edit-activity-en-dark.png)
+
+*English dark mode: editing an activity over the timeline, with a completed reminder chip and the Pomodoro timer.*
+
 ## Features
 
 ### Daily timeline
@@ -143,10 +153,10 @@ No environment variables, no API keys, no backend to configure.
 ## Testing
 
 ```sh
-npm test             # Vitest unit + component tests (15 files, 126 tests)
+npm test             # Vitest unit + component tests (21 files, 172 tests)
 npm run test:watch   # Vitest in watch mode
 npm run test:coverage  # Vitest with v8 coverage (text + lcov + html in coverage/)
-npm run test:e2e       # Playwright E2E, Chromium, against the production build (18 tests)
+npm run test:e2e       # Playwright E2E, Chromium, against the production build (23 tests)
 npm run lint         # ESLint (clean: 0 problems)
 npm run typecheck    # tsc --noEmit equivalent (tsc -b; clean)
 ```
