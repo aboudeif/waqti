@@ -1,0 +1,90 @@
+# Changelog
+
+All notable changes to Waqti (وقتي) are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
+uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0] — 2026-12-06
+
+The first MVP release: the complete single-screen daily time manager,
+implemented and verified in one day (Phases 3–5). Not yet pushed to
+GitHub at the time of writing.
+
+### Added
+
+- **Daily timeline** — 24-hour grid (00:00–23:59) on one screen with no
+  page scrolling; drag-to-create with 5-minute snap (plain click creates
+  a 30-minute activity); create/edit dialog with name, exact start/end
+  minutes, duration, colour and optional description; edge resize, body
+  drag, delete, and undo (Ctrl+Z / Cmd+Z or the undo button, depth 50);
+  overlapping activities allowed and laid out side by side (cluster →
+  greedy column packing → right-expansion, half-open intervals, 30-minute
+  minimum visual height, 1-minute minimum duration); live now-line and
+  blue elapsed-time overlay recomputed from the system clock; midnight-
+  spanning activities render on the day they started; time-range selector
+  (full day / morning / afternoon / around now); 8 translucent colours
+  with per-theme values plus a random colour picker; activity completion
+  sound at end + 1 minute, deduped via a persisted fired-event log.
+- **Pomodoro timer** — circular analog-style timer in the header; 25-minute
+  work / 5-minute break defaults (10-minute break available in settings);
+  automatic work/break cycling; timestamp-based countdown that survives
+  refresh and suspension; glass hover controls (play, pause, resume, skip,
+  reset, settings); three distinct sounds (work started, work completed /
+  break started, break completed / work started).
+- **Custom reminders** — "+" control next to the Pomodoro timer; reminders
+  with time, optional title/description and sound selection; chips showing
+  time, label and status (`upcoming` / `flashing` / `triggered`); flash on
+  trigger, persistent triggered state, dismiss while flashing; edit,
+  disable and delete; persistence and duplicate prevention via the
+  fired-event log; same-day overdue handling.
+- **Prayer times** — footer with a live digital clock and Fajr, Dhuhr,
+  Asr, Maghrib, Isha computed locally with adhan-js (Egyptian method
+  default); 13 selectable calculation methods; 14 built-in cities
+  (Alexandria default, 31.1975°N, 29.8925°E, `Africa/Cairo`) plus custom
+  location and "use my location" geolocation; per city+method+date caching;
+  active-prayer highlight for its minute only; distinct prayer sound.
+- **Interface** — English (default) and Arabic with full RTL and Eastern
+  Arabic numerals (`ar-EG`); 125 translation keys per language across 6
+  namespaces, identical key sets; light (default), dark and system themes;
+  responsive layout verified at 390 px width; `prefers-reduced-motion`
+  respected; keyboard-accessible throughout (arrows move blocks, Enter
+  edits, Delete removes; Base UI dialogs follow WAI-ARIA patterns).
+- **Settings** — language, theme, timezone, prayer city/method, per-category
+  sound volumes with preview, global mute, sounds on/off.
+- **Audio engine** — plain Web Audio API; six bundled CC0 sounds (Kenney
+  Interface Sounds + Music Jingles, MP3 + OGG, ~188 KB total, normalised
+  to −16 LUFS; see `public/sounds/SOUNDS_CREDITS.md`); lazy AudioContext
+  unlocked on first gesture; per-category gains + master gain; distinct
+  synthesized fallback arpeggios if a file fails to decode.
+- **Persistence** — Dexie.js (IndexedDB) schema v1: activities, reminders,
+  Pomodoro singleton, fired-event dedup log (pruned after 48 h), settings
+  singleton, quarantine store for malformed rows; small preferences mirrored
+  in `localStorage`; persistent storage requested at boot.
+- **Tests & CI** — Vitest 5 + Testing Library + jsdom (15 files, 126 tests,
+  all passing; v8 coverage 75.71% statements / 64.55% branch / 70.76%
+  functions / 78.81% lines); Playwright E2E (4 specs, 18 tests, Chromium,
+  all passing); ESLint + Prettier; `tsc --noEmit` typecheck; GitHub Actions
+  CI on Node 22 / ubuntu-latest (lint → typecheck → tests + coverage →
+  build, then a separate Playwright e2e job).
+- **Documentation** — project docs 00–07, this changelog, CONTRIBUTING.md,
+  MIT LICENSE (on the GitHub remote).
+
+### Known issues (0.1.0)
+
+- The production build emits a Vite chunk-size warning: the main JS chunk
+  is 639.00 kB (gzip 205.10 kB). No code-splitting yet.
+- `npm audit` could not run in the sandbox (registry policy denies the
+  audit endpoint); no dependency advisory check has completed.
+- Sounds were verified by spectral analysis and durations, not by ear;
+  final by-ear confirmation and real-device iOS Safari audio behaviour
+  are still open.
+- Arabic plural forms use the base form (`{{count}} دقيقة`) for all counts;
+  counts 3–10 are grammatically imperfect.
+- The Playwright reminder test "a due reminder flashes, then keeps a
+  triggered state" is flaky under the fake clock (failed once in three
+  runs: 17/18, then 8/8 isolated, then 18/18 full).
+- No Hijri date in the footer (deferred by design).
+- The automated axe gate is not wired into any test (axe packages are
+  installed; no axe assertion runs in CI yet).
+
+[0.1.0]: https://github.com/aboudeif/waqti/releases/tag/v0.1.0
