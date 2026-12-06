@@ -1,6 +1,6 @@
 # Waqti (وقتي) — Your Day, Under Control
 
-A personal, local-first daily time-management app. One screen shows the
+An open-source, personal, local-first daily time-management app. One screen shows the
 whole day as an interactive 24-hour timeline, with a Pomodoro timer,
 custom reminders, and prayer times — in English and Arabic (full RTL).
 
