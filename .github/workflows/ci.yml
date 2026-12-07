@@ -58,3 +58,22 @@ jobs:
             playwright-report/
             test-results/
           if-no-files-found: ignore
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Audit dependencies (high and above)
+        # continue-on-error: report-only on the first run. `npm audit` has
+        # never completed for this repo (the sandbox registry policy denies
+        # the audit endpoint), so a first run must not turn the green build
+        # red before anyone has seen the results. Once the first report is
+        # reviewed, remove continue-on-error to make it a release gate.
+        run: npm audit --audit-level=high
+        continue-on-error: true
