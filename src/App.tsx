@@ -7,6 +7,7 @@ import Reminders from './features/reminders/Reminders'
 import PrayerFooter from './features/prayer/PrayerFooter'
 import SettingsDialog from './features/settings/SettingsDialog'
 import NotificationToasts from './features/notifications/NotificationToasts'
+import { getSettings } from './lib/db/db'
 import { DEFAULT_TIME_ZONE, formatDay, getNowMs } from './lib/time/timeService'
 import { MS_PER_SECOND } from './lib/time/timeConstants'
 import { useNowMs } from './lib/time/useNow'
@@ -26,6 +27,25 @@ export default function App() {
   const nowMs = useNowMs(HEADER_DATE_REFRESH_MS)
   const [mountedAt] = useState(() => getNowMs())
   const [settingsOpen, setSettingsOpen] = useState(false)
+
+  // Header date follows the configured timezone (doc 02 FR-E1): the same
+  // mount-time resolution TimelineView uses — stored settings, falling
+  // back to the Africa/Cairo default when storage is unavailable.
+  const [timeZone, setTimeZone] = useState(DEFAULT_TIME_ZONE)
+
+  useEffect(() => {
+    let cancelled = false
+    getSettings()
+      .then((s) => {
+        if (!cancelled && s.timeZone) setTimeZone(s.timeZone)
+      })
+      .catch(() => {
+        // Storage unavailable — keep the Africa/Cairo default.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     const lang = i18n.language || 'en'
@@ -64,7 +84,7 @@ export default function App() {
           <span className="text-sm text-neutral-500 dark:text-neutral-400">
             {formatDay(
               nowMs || mountedAt,
-              DEFAULT_TIME_ZONE,
+              timeZone,
               i18n.language || 'en',
             )}
           </span>
