@@ -1,4 +1,4 @@
-import { DEFAULT_VOLUMES, getSettings, type Volumes } from '../../lib/db/db';
+import { DEFAULT_VOLUMES, getSettings, healVolumes, type Volumes } from '../../lib/db/db';
 import {
   AUDIO_CATEGORIES,
   CATEGORY_FILES,
@@ -35,27 +35,28 @@ export interface AudioSettings {
 const MAX_CONCURRENT = 3;
 const START_SPACING_MS = 150;
 
+/** Synthesized-fallback envelope: near-silence floor, attack and tail. */
+const SYNTH_FLOOR_GAIN = 0.0001;
+const SYNTH_ATTACK_SECONDS = 0.02;
+const SYNTH_PEAK_GAIN = 0.5;
+const SYNTH_TAIL_SECONDS = 0.05;
+
 /**
  * Complete a partial volumes object: every key ends up a finite number in
- * [0, 1]; missing/non-finite keys fall back to the default. Kept local so
- * the engine never depends on the settings store — same rule as
- * settingsStore.normalizeVolumes. The engine reads settings through the
- * raw Dexie row (getSettings), which carries no validation, so an
- * undefined volume here would set a gain to undefined/NaN and break the
- * `<= 0` mute check in play().
+ * [0, 1]; missing/non-finite keys fall back to the default. The engine
+ * reads settings through the raw Dexie row (getSettings), which carries
+ * no validation, so an undefined volume here would set a gain to
+ * undefined/NaN and break the `<= 0` mute check in play().
+ *
+ * Single implementation: `healVolumes` in `lib/db/db.ts` (Master
+ * Instructions §6.2 — no duplicated business logic). The engine still
+ * never depends on the settings store — only on `db`, which it already
+ * imports for `getSettings`.
  */
 function normalizeVolumes(
   volumes: Partial<Volumes> | null | undefined,
 ): Volumes {
-  const next: Volumes = { ...DEFAULT_VOLUMES };
-  if (!volumes || typeof volumes !== 'object') return next;
-  (Object.keys(next) as (keyof Volumes)[]).forEach((key) => {
-    const value = volumes[key];
-    if (typeof value === 'number' && Number.isFinite(value)) {
-      next[key] = Math.min(1, Math.max(0, value));
-    }
-  });
-  return next;
+  return healVolumes(volumes);
 }
 
 function sleep(ms: number): Promise<void> {
@@ -336,16 +337,16 @@ class AudioEngine {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, t0);
       const noteGain = ctx.createGain();
-      noteGain.gain.setValueAtTime(0.0001, t0);
-      noteGain.gain.exponentialRampToValueAtTime(0.5, t0 + 0.02);
+      noteGain.gain.setValueAtTime(SYNTH_FLOOR_GAIN, t0);
+      noteGain.gain.exponentialRampToValueAtTime(SYNTH_PEAK_GAIN, t0 + SYNTH_ATTACK_SECONDS);
       noteGain.gain.exponentialRampToValueAtTime(
-        0.0001,
+        SYNTH_FLOOR_GAIN,
         t0 + SYNTH_NOTE_SECONDS,
       );
       osc.connect(noteGain);
       noteGain.connect(gain);
       osc.start(t0);
-      osc.stop(t0 + SYNTH_NOTE_SECONDS + 0.05);
+      osc.stop(t0 + SYNTH_NOTE_SECONDS + SYNTH_TAIL_SECONDS);
     });
   }
 }

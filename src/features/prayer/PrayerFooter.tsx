@@ -4,6 +4,7 @@ import type { Settings } from '../../lib/db/db'
 import { firedEventId, hasFired, markFired } from '../../lib/db/db'
 import '../../lib/i18n/i18n'
 import { useNowMs } from '../../lib/time/useNow'
+import { MS_PER_SECOND } from '../../lib/time/timeConstants'
 import { audioEngine } from '../../features/audio/audioEngine'
 import { showToast } from '../notifications/toastStore'
 import { getCityOrDefault } from './cities'
@@ -69,7 +70,7 @@ export default function PrayerFooter({
   // Live mode reads the shared time bus (1s tick + visibility/focus/
   // online recompute); test mode (`now` prop) is fully controlled by the
   // caller and ignores the bus.
-  const liveNowMs = useNowMs(1000)
+  const liveNowMs = useNowMs(MS_PER_SECOND)
   const nowMs = nowProp ?? liveNowMs
   const [loadedSettings, setLoadedSettings] = useState<Settings | null>(null)
 

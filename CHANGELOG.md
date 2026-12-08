@@ -4,6 +4,75 @@ All notable changes to Waqti (وقتي) are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.2] — 2026-12-08
+
+Technical Requirements compliance cleanup (Master Instructions §6.2
+Clean Code / §6.3 Configuration Management). No behaviour change:
+every fix below is a move of a string, number or default to its single
+authoritative home, with the same values as before.
+
+### Fixed
+
+- **Missing translations: reminder sound names** — the six sound-option
+  labels (`Reminder jingle`, `Confirmation`, `Soft chime`, `Pizzicato
+  chime`, `Steel drum chime`, `Long melody`) had locale keys that did
+  not exist in either locale file, so Arabic users saw the hardcoded
+  English fallback in the reminder sound dropdown. The keys
+  (`reminders.sound*`) now exist in both `en.json` and `ar.json`, with
+  real Arabic translations, and a test guards every option.
+- **Hardcoded English colour names** — activity colour swatches used
+  the palette's English `name` for `aria-label`/`title`, so Arabic
+  users got English tooltips. Colour names now resolve from the locale
+  files (`timeline.colors.*`, EN + AR); the palette carries an i18n
+  key instead of an English string, and a test guards every colour.
+- **Hardcoded English toggle text** — the reminder enable/disable
+  toggle rendered raw `'disable'`/`'enable'` text. It now uses the
+  existing `reminders.disable`/`reminders.enable` keys.
+
+### Changed
+
+- **One implementation of volume healing** — `healVolumes` (`lib/db`),
+  `normalizeVolumes` (`settingsStore`) and the audio engine's local
+  `normalizeVolumes` were three copies of the same logic (missing/
+  non-finite/out-of-range keys → default, clamped to [0, 1]). The
+  settings store and the audio engine now delegate to `healVolumes`;
+  the exported names and behaviour are unchanged.
+- **Centralised time constants** — new `src/lib/time/timeConstants.ts`
+  (no imports, so any layer can use it): `MS_PER_SECOND`,
+  `MS_PER_MINUTE`, `MS_PER_HOUR`, `MS_PER_DAY`, `MINUTES_PER_DAY`,
+  `HALF_DAY_MINUTES`, `DEFAULT_TIME_ZONE`. The scattered `60_000`,
+  `1000`, `86_400_000` and `1440` literals in the time engine,
+  timeline, Pomodoro, reminders, prayer and persistence code now use
+  them; `minuteBucket` is defined once (in `timeService`) instead of
+  twice.
+- **Centralised defaults** — `DEFAULT_SETTINGS` now uses the canonical
+  `DEFAULT_TIME_ZONE` / `DEFAULT_CITY_ID` / `DEFAULT_METHOD_ID`
+  instead of re-typing the literals; the Pomodoro defaults are named
+  (`DEFAULT_WORK_MINUTES`, `DEFAULT_BREAK_MINUTES`,
+  `DEFAULT_VOLUME`); the duplicated default-volumes literal in
+  `PomodoroTimer` and the duplicated default time zone in `Reminders`
+  are gone; `prayerTimes` uses `DEFAULT_METHOD_ID` instead of the
+  `'egyptian'` literal.
+- **Named timeline/pomodoro policies** — the around-now window
+  (±3 h, min 6 h), morning/afternoon ranges, click-create default
+  (30 min), keyboard steps (5/15 min), compact-label threshold
+  (120 min), undo depth (50), ghost minimum height and refresh
+  intervals are named constants instead of inline numbers; the
+  Pomodoro work/break option lists and the settings time-zone list
+  moved out of their components into their feature modules.
+- **Dead duplicated data removed** — the unused `prayer.methods.*`
+  locale keys (a second copy of the method names already in
+  `methods.ts`) are deleted from both locale files. Translation keys
+  are now 138 per language (was 125), with identical key sets.
+
+### Tests
+
+- Two new i18n regression tests: every reminder sound option and
+  every palette colour name resolves to a real translation in both
+  languages. Two new defaults tests: `DEFAULT_SETTINGS` uses the
+  canonical constants and `DEFAULT_POMODORO` derives from the named
+  work default.
+
 ## [0.1.1] — 2026-12-06
 
 Patch release fixing the five issues Abdullah reported after testing

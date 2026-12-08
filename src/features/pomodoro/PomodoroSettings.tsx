@@ -2,6 +2,10 @@ import { useTranslation } from 'react-i18next';
 import { Volume2, VolumeX, X } from 'lucide-react';
 import { audioEngine } from '../audio/audioEngine';
 import type { AudioCategory } from '../audio/sounds';
+import {
+  BREAK_DURATION_OPTIONS,
+  WORK_DURATION_OPTIONS,
+} from './pomodoroLogic';
 
 export interface PomodoroSettingsValues {
   workMinutes: number;
@@ -17,8 +21,6 @@ interface PomodoroSettingsProps {
   onChange: (patch: Partial<PomodoroSettingsValues>) => void;
   onClose: () => void;
 }
-
-const WORK_OPTIONS = [15, 20, 25, 30, 45, 60];
 
 /**
  * Pomodoro settings panel (doc 02 FR-B4): work duration, break 5/10,
@@ -95,7 +97,7 @@ export default function PomodoroSettings({
             className="rounded-md border border-neutral-300 bg-white px-1.5 py-1 text-xs dark:border-neutral-600 dark:bg-neutral-800"
             aria-label={t('workDuration', { defaultValue: 'Work duration' })}
           >
-            {WORK_OPTIONS.map((m) => (
+            {WORK_DURATION_OPTIONS.map((m) => (
               <option key={m} value={m}>
                 {t('minutes', { defaultValue: '{{count}} min', count: m })}
               </option>
@@ -108,7 +110,7 @@ export default function PomodoroSettings({
             {t('breakDuration', { defaultValue: 'Break duration' })}
           </legend>
           <div className="flex gap-2">
-            {([5, 10] as const).map((m) => (
+            {BREAK_DURATION_OPTIONS.map((m) => (
               <label
                 key={m}
                 className="flex cursor-pointer items-center gap-1 rounded-md border border-neutral-300 px-2 py-1 text-xs has-checked:border-orange-500 has-checked:bg-orange-50 dark:border-neutral-600 dark:has-checked:bg-orange-950"

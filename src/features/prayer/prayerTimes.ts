@@ -1,7 +1,8 @@
 import { Coordinates, PrayerTimes } from 'adhan'
 import { getCityOrDefault, type City } from './cities'
-import { getMethodParams } from './methods'
+import { DEFAULT_METHOD_ID, getMethodParams } from './methods'
 import { localeForLanguage } from '../../lib/i18n/i18n'
+import { minuteBucket } from '../../lib/time/timeService'
 
 /**
  * Prayer engine (doc 03 §7, FR-D1..D7).
@@ -88,7 +89,7 @@ export function getPrayerTimes(
   return {
     dateKey,
     cityId: city.id,
-    methodId: methodId ?? 'egyptian',
+    methodId: methodId ?? DEFAULT_METHOD_ID,
     fajr: computed.fajr,
     sunrise: computed.sunrise,
     dhuhr: computed.dhuhr,
@@ -168,7 +169,7 @@ export function getPrayerTimesCached(
 ): DayPrayerTimes {
   const dateKey =
     typeof date === 'string' ? date : cityLocalDateKey(date, city.timeZone)
-  const method = methodId ?? 'egyptian'
+  const method = methodId ?? DEFAULT_METHOD_ID
   const cached = readPrayerCache(city.id, method, dateKey)
   if (cached) return cached
   const computed = getPrayerTimes(city, method, dateKey)
@@ -220,10 +221,6 @@ export function formatDayDate(
     month: 'long',
     day: 'numeric',
   }).format(instant)
-}
-
-function minuteBucket(ms: number): number {
-  return Math.floor(ms / 60_000)
 }
 
 /**

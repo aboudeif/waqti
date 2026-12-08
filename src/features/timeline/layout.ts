@@ -7,13 +7,21 @@
  * the overlap check so a 1-minute activity stays clickable.
  */
 
-export const MINUTES_PER_DAY = 1440
+import {
+  HALF_DAY_MINUTES,
+  MINUTES_PER_DAY,
+} from '../../lib/time/timeConstants'
+
+export { MINUTES_PER_DAY }
+
 /** Minimum visual height of an activity block, in minutes. */
 export const MIN_VISUAL_MINUTES = 30
 /** Snap applied during drags; exact minutes are entered via the dialog. */
 export const DRAG_SNAP_MINUTES = 5
 /** Minimum activity duration, in minutes (doc 02 §6 edge case 13). */
 export const MIN_DURATION_MINUTES = 1
+/** Default duration of an activity created by a plain click (no drag). */
+export const CLICK_CREATE_DEFAULT_MINUTES = 30
 
 export interface VisibleRange {
   /** Minutes-of-day at the top of the visible strip. */
@@ -23,6 +31,10 @@ export interface VisibleRange {
 }
 
 export const FULL_DAY_RANGE: VisibleRange = { startMin: 0, endMin: MINUTES_PER_DAY }
+/** Visible range for the morning half of the day (00:00–12:00). */
+export const MORNING_RANGE: VisibleRange = { startMin: 0, endMin: HALF_DAY_MINUTES }
+/** Visible range for the afternoon half of the day (12:00–24:00). */
+export const AFTERNOON_RANGE: VisibleRange = { startMin: HALF_DAY_MINUTES, endMin: MINUTES_PER_DAY }
 
 function clampMinutes(m: number): number {
   return Math.min(Math.max(m, 0), MINUTES_PER_DAY)
@@ -104,7 +116,8 @@ export function normalizeCreateDrag(
   const raw = currentMin - startMin
   if (raw >= 0) return normalizeDragSpan(startMin, currentMin)
   const gap = -raw
-  if (gap > 720) {
+  // Reversed span longer than half a day is read as a midnight crossing.
+  if (gap > HALF_DAY_MINUTES) {
     return {
       startMin: clampMinutes(startMin),
       endMin: clampMinutes(currentMin) + MINUTES_PER_DAY,

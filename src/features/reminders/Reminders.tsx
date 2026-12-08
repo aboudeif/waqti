@@ -21,6 +21,8 @@ import {
 import { audioEngine } from '../audio/audioEngine'
 import { categoryForSoundId, REMINDER_SOUND_OPTIONS } from '../audio/sounds'
 import { showToast } from '../notifications/toastStore'
+import { DEFAULT_TIME_ZONE } from '../../lib/time/timeService'
+import { MS_PER_HOUR, MS_PER_SECOND } from '../../lib/time/timeConstants'
 import {
   formatReminderTime,
   hasTriggered,
@@ -29,8 +31,6 @@ import {
   reminderFiredId,
   wallTimeToEpochMs,
 } from './reminderLogic'
-
-const DEFAULT_TIMEZONE = 'Africa/Cairo'
 
 interface FormState {
   time: string // HH:MM
@@ -42,7 +42,8 @@ interface FormState {
 
 function emptyForm(now: number, timeZone: string): FormState {
   return {
-    time: formatReminderTime(now + 60 * 60_000, timeZone),
+    // A new reminder defaults to one hour from now.
+    time: formatReminderTime(now + MS_PER_HOUR, timeZone),
     title: '',
     description: '',
     soundId: 'reminder',
@@ -61,16 +62,16 @@ function emptyForm(now: number, timeZone: string): FormState {
 export default function Reminders() {
   const { t } = useTranslation('reminders')
   const [reminders, setReminders] = useState<Reminder[]>([])
-  const [timeZone, setTimeZone] = useState(DEFAULT_TIMEZONE)
+  const [timeZone, setTimeZone] = useState(DEFAULT_TIME_ZONE)
   const [now, setNow] = useState(() => Date.now())
   const [loaded, setLoaded] = useState(false)
   const [formOpen, setFormOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState<FormState>(() =>
-    emptyForm(Date.now(), DEFAULT_TIMEZONE),
+    emptyForm(Date.now(), DEFAULT_TIME_ZONE),
   )
   const remindersRef = useRef<Reminder[]>([])
-  const timeZoneRef = useRef(DEFAULT_TIMEZONE)
+  const timeZoneRef = useRef(DEFAULT_TIME_ZONE)
   const processingRef = useRef(false)
 
   const persist = useCallback(async (next: Reminder[]) => {
@@ -141,7 +142,7 @@ export default function Reminders() {
           getSettings(),
         ])
         if (cancelled) return
-        const tz = s?.timeZone ?? DEFAULT_TIMEZONE
+        const tz = s?.timeZone ?? DEFAULT_TIME_ZONE
         timeZoneRef.current = tz
         setTimeZone(tz)
         const sorted = [...rows].sort((a, b) => a.timeMs - b.timeMs)
@@ -167,7 +168,7 @@ export default function Reminders() {
       void checkDue(atNow)
     }
     tick()
-    const id = setInterval(tick, 1000)
+    const id = setInterval(tick, MS_PER_SECOND)
     document.addEventListener('visibilitychange', tick)
     window.addEventListener('focus', tick)
     return () => {
@@ -343,9 +344,9 @@ export default function Reminders() {
                   type="button"
                   onClick={() => handleToggleEnabled(r)}
                   className="sr-only"
-                  aria-label={`${r.enabled ? t('disable', { defaultValue: 'Disable' }) : t('enable', { defaultValue: 'Enable' })} ${label}`}
+                  aria-label={`${r.enabled ? t('disable') : t('enable')} ${label}`}
                 >
-                  {r.enabled ? 'disable' : 'enable'}
+                  {r.enabled ? t('disable') : t('enable')}
                 </button>
               </span>
             )

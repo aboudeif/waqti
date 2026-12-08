@@ -1,5 +1,6 @@
 import { db, isValidActivity, newId, type Activity } from '../../lib/db/db'
 import { dayBounds, epochMsForToday, minutesOfDay } from '../../lib/time/timeService'
+import { MS_PER_MINUTE } from '../../lib/time/timeConstants'
 
 /**
  * Activity persistence seam for the timeline (doc 03 §3).
@@ -84,7 +85,7 @@ export function activityToMinutes(
   const { startMs } = dayBounds(dayMs, timeZone)
   const startMin = minutesOfDay(activity.startMs, timeZone)
   // endMin may exceed 1440 when the activity spans midnight.
-  const endMin = Math.round((activity.endMs - startMs) / 60_000)
+  const endMin = Math.round((activity.endMs - startMs) / MS_PER_MINUTE)
   return { startMin, endMin }
 }
 

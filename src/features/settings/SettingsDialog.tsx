@@ -32,35 +32,17 @@ import {
 import { PRAYER_METHODS, methodDisplayName } from '../prayer/methods'
 import { useSettings } from './useSettings'
 import { normalizeVolumes, type SettingsPatch } from './settingsStore'
+import { TIME_ZONE_OPTIONS } from './timeZones'
 
 export interface SettingsDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
 }
 
-/** Common IANA zones offered in the picker (free-form entry is a later step). */
-export const TIME_ZONE_OPTIONS = [
-  'Africa/Cairo',
-  'Africa/Casablanca',
-  'Africa/Johannesburg',
-  'Asia/Dubai',
-  'Asia/Riyadh',
-  'Asia/Qatar',
-  'Asia/Kuwait',
-  'Asia/Istanbul',
-  'Europe/Istanbul',
-  'Europe/London',
-  'Europe/Paris',
-  'America/New_York',
-  'America/Chicago',
-  'America/Los_Angeles',
-  'Asia/Karachi',
-  'Asia/Dhaka',
-  'Asia/Jakarta',
-  'Asia/Kuala_Lumpur',
-] as const
-
 type GeoStatus = 'idle' | 'locating' | 'found' | 'error'
+
+/** GeolocationPositionError.PERMISSION_DENIED (user denied the prompt). */
+const GEOLOCATION_PERMISSION_DENIED = 1
 
 const VOLUME_FIELDS: {
   key: keyof Volumes
@@ -214,7 +196,7 @@ export default function SettingsDialog({
         typeof error === 'object' &&
         error !== null &&
         'code' in error &&
-        (error as { code?: number }).code === 1
+        (error as { code?: number }).code === GEOLOCATION_PERMISSION_DENIED
       setGeoMessage(
         denied ? t('prayer:locationDenied') : t('prayer:locationUnavailable'),
       )

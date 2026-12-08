@@ -8,6 +8,7 @@ import PrayerFooter from './features/prayer/PrayerFooter'
 import SettingsDialog from './features/settings/SettingsDialog'
 import NotificationToasts from './features/notifications/NotificationToasts'
 import { DEFAULT_TIME_ZONE, formatDay, getNowMs } from './lib/time/timeService'
+import { MS_PER_SECOND } from './lib/time/timeConstants'
 import { useNowMs } from './lib/time/useNow'
 
 /**
@@ -16,9 +17,13 @@ import { useNowMs } from './lib/time/useNow'
  * and settings; footer holds the prayer times. Each slot keeps its stable
  * id/data-slot so tests and the coordinator can find it.
  */
+
+/** The header date only needs 30 s accuracy (it shows a day, not a clock). */
+const HEADER_DATE_REFRESH_MS = 30 * MS_PER_SECOND
+
 export default function App() {
   const { t, i18n } = useTranslation('common')
-  const nowMs = useNowMs(30_000)
+  const nowMs = useNowMs(HEADER_DATE_REFRESH_MS)
   const [mountedAt] = useState(() => getNowMs())
   const [settingsOpen, setSettingsOpen] = useState(false)
 

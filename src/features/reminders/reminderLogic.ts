@@ -1,4 +1,5 @@
 import { firedEventId } from '../../lib/db/db';
+import { MS_PER_MINUTE, MS_PER_SECOND } from '../../lib/time/timeConstants';
 
 /**
  * Pure reminder helpers (doc 02 FR-C3/C4, doc 03 §5).
@@ -6,7 +7,7 @@ import { firedEventId } from '../../lib/db/db';
  * never a hardcoded UTC offset, never local-Date getters for zone math.
  */
 
-export const NOTIFICATION_PERIOD_MS = 60_000;
+export const NOTIFICATION_PERIOD_MS = MS_PER_MINUTE;
 
 /** "YYYY-MM-DD" parts of an instant in the given zone. */
 export function dayParts(instantMs: number, timeZone: string): {
@@ -54,7 +55,7 @@ export function zoneOffsetMs(instantMs: number, timeZone: string): number {
     get('minute'),
     get('second'),
   );
-  return asUTC - Math.floor(instantMs / 1000) * 1000;
+  return asUTC - Math.floor(instantMs / MS_PER_SECOND) * MS_PER_SECOND;
 }
 
 /**

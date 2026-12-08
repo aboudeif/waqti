@@ -1,12 +1,13 @@
 import type { Activity, FiredKind } from '../db/db'
 import { firedEventId, hasFired, markFired } from '../db/db'
 import { DEFAULT_TIME_ZONE, isSameDay, playActivitySound } from './timeService'
+import { MS_PER_MINUTE } from './timeConstants'
 import { showToast } from '../../features/notifications/toastStore'
 
 /**
  * Activity-completion scheduler (doc 02 FR-A10, doc 03 §5).
  *
- * An activity completes at `endMs + 60_000` (the first minute after its end).
+ * An activity completes at `endMs + MS_PER_MINUTE` (the first minute after its end).
  * Firing is deduped through the persisted fired-event log with a
  * deterministic id, so a completion can never fire twice — across refresh,
  * sleep/wake, or repeated ticks. An activity whose completion instant is no
@@ -44,7 +45,7 @@ export async function checkActivityCompletions(
   const fired: Activity[] = []
 
   for (const activity of activities) {
-    const completionMs = activity.endMs + 60_000
+    const completionMs = activity.endMs + MS_PER_MINUTE
     if (nowMs < completionMs) continue
     // Grace window: same calendar day only — never replay old completions.
     if (!isSameDay(completionMs, nowMs, timeZone)) continue

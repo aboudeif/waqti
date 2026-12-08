@@ -17,7 +17,9 @@
  * counter, so sleep/throttling cannot drift it.
  */
 
-export const TOAST_DURATION_MS = 15_000
+import { MS_PER_SECOND } from '../../lib/time/timeConstants'
+
+export const TOAST_DURATION_MS = 15 * MS_PER_SECOND
 
 export type ToastKind =
   'activity' | 'pomodoroWork' | 'pomodoroBreak' | 'reminder' | 'prayer'

@@ -1,7 +1,7 @@
 import {
   DEFAULT_SETTINGS,
-  DEFAULT_VOLUMES,
   getSettings,
+  healVolumes,
   saveSettings,
   type Settings,
   type Volumes,
@@ -48,24 +48,20 @@ function writeMirror(settings: Settings): void {
 /**
  * Complete a partial volumes object: every key ends up a finite number in
  * [0, 1]. Missing keys, non-numbers, NaN/Infinity and out-of-range values
- * fall back to the default (0.8) / are clamped. A stored settings row
- * whose `volumes` is missing a key (older build, partial write, future
- * key added without a migration) must never reach a slider as `undefined`
+ * fall back to the default / are clamped. A stored settings row whose
+ * `volumes` is missing a key (older build, partial write, future key
+ * added without a migration) must never reach a slider as `undefined`
  * — an undefined volume renders as "NaN%" and Base UI reports NaN back
  * for it, which then gets persisted.
+ *
+ * Single implementation: `healVolumes` in `lib/db/db.ts` (Master
+ * Instructions §6.2 — no duplicated business logic). This export is kept
+ * so existing import sites and tests keep working.
  */
 export function normalizeVolumes(
   partial: Partial<Volumes> | null | undefined,
 ): Volumes {
-  const volumes: Volumes = { ...DEFAULT_VOLUMES }
-  if (!partial || typeof partial !== 'object') return volumes
-  ;(Object.keys(volumes) as (keyof Volumes)[]).forEach((key) => {
-    const value = partial[key]
-    if (typeof value === 'number' && Number.isFinite(value)) {
-      volumes[key] = Math.min(1, Math.max(0, value))
-    }
-  })
-  return volumes
+  return healVolumes(partial)
 }
 
 /** Validate a stored/partial settings object; unknown values fall back to defaults. */

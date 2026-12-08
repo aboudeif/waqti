@@ -9,8 +9,10 @@ import {
   formatClock,
   formatDay,
   formatMinutes,
+  minuteBucket,
   minutesOfDay,
 } from '../../lib/time/timeService'
+import { MS_PER_DAY, MS_PER_SECOND } from '../../lib/time/timeConstants'
 import { useNowMs } from '../../lib/time/useNow'
 import {
   activityToMinutes,
@@ -23,9 +25,13 @@ import {
 } from './activities'
 import { ActivityDialog, type ActivityFormData } from './ActivityDialog'
 import {
+  AFTERNOON_RANGE,
+  CLICK_CREATE_DEFAULT_MINUTES,
   DRAG_SNAP_MINUTES,
   FULL_DAY_RANGE,
+  MINUTES_PER_DAY,
   MIN_DURATION_MINUTES,
+  MORNING_RANGE,
   layoutActivities,
   normalizeCreateDrag,
   yToMinutes,
@@ -60,10 +66,26 @@ export interface TimelineViewProps {
 
 type RangeKey = 'full' | 'morning' | 'afternoon' | 'around-now'
 
+/** Half-width of the "around now" range, minutes (±3 h around now). */
+const AROUND_NOW_HALF_WINDOW_MINUTES = 180
+/** Minimum width of the "around now" range, minutes (6 h). */
+const AROUND_NOW_MIN_WINDOW_MINUTES = 360
+/** Keyboard nudge step, minutes (Shift = large step). */
+const KEYBOARD_STEP_MINUTES = 5
+const KEYBOARD_STEP_LARGE_MINUTES = 15
+/** Blocks shorter than this get the one-line compact label. */
+const COMPACT_LABEL_MAX_MINUTES = 120
+/** Minimum drag-ghost height, % of the grid (keeps a click visible). */
+const MIN_GHOST_HEIGHT_PCT = 0.5
+/** Undo history depth (doc 02 FR-A4). */
+const MAX_UNDO_DEPTH = 50
+/** The now-line only needs 5 s accuracy. */
+const TIMELINE_NOW_REFRESH_MS = 5 * MS_PER_SECOND
+
 const RANGE_DEFS: Record<Exclude<RangeKey, 'around-now'>, VisibleRange> = {
   full: FULL_DAY_RANGE,
-  morning: { startMin: 0, endMin: 720 },
-  afternoon: { startMin: 720, endMin: 1440 },
+  morning: MORNING_RANGE,
+  afternoon: AFTERNOON_RANGE,
 }
 
 interface UndoEntry {
@@ -143,7 +165,7 @@ export function TimelineView({
   const { t, i18n } = useTranslation('timeline')
   const locale = i18n.language || 'en'
   const [timeZone, setTimeZone] = useState(timeZoneProp ?? DEFAULT_TIME_ZONE)
-  const nowMs = useNowMs(5000)
+  const nowMs = useNowMs(TIMELINE_NOW_REFRESH_MS)
   const viewDayMs = dateMs ?? nowMs
   const dark = usePrefersDark()
 
@@ -172,12 +194,19 @@ export function TimelineView({
   const range: VisibleRange = useMemo(() => {
     if (rangeKey === 'around-now') {
       const nowMin = minutesOfDay(nowMs, timeZone)
-      const startMin = Math.max(0, nowMin - 180)
-      const endMin = Math.min(1440, nowMin + 180)
+      const startMin = Math.max(0, nowMin - AROUND_NOW_HALF_WINDOW_MINUTES)
+      const endMin = Math.min(
+        MINUTES_PER_DAY,
+        nowMin + AROUND_NOW_HALF_WINDOW_MINUTES,
+      )
       // Keep at least a 6h window.
-      if (endMin - startMin < 360) {
-        if (startMin === 0) return { startMin: 0, endMin: 360 }
-        return { startMin: 1080, endMin: 1440 }
+      if (endMin - startMin < AROUND_NOW_MIN_WINDOW_MINUTES) {
+        if (startMin === 0)
+          return { startMin: 0, endMin: AROUND_NOW_MIN_WINDOW_MINUTES }
+        return {
+          startMin: MINUTES_PER_DAY - AROUND_NOW_MIN_WINDOW_MINUTES,
+          endMin: MINUTES_PER_DAY,
+        }
       }
       return { startMin, endMin }
     }
@@ -229,14 +258,14 @@ export function TimelineView({
   }, [load])
 
   // Midnight rollover: reload when the viewed day changes.
-  const dayKey = `${Math.floor(viewDayMs / 86_400_000)}`
+  const dayKey = `${Math.floor(viewDayMs / MS_PER_DAY)}`
   useEffect(() => {
     void load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dayKey])
 
   const pushUndo = useCallback((entry: UndoEntry) => {
-    setUndoStack((prev) => [...prev.slice(-49), entry])
+    setUndoStack((prev) => [...prev.slice(-(MAX_UNDO_DEPTH - 1)), entry])
   }, [])
 
   const undo = useCallback(async () => {
@@ -270,7 +299,7 @@ export function TimelineView({
   }, [undo])
 
   // Activity completion check — runs when the minute changes.
-  const minuteBucket = Math.floor(nowMs / 60_000)
+  const currentMinuteBucket = minuteBucket(nowMs)
   useEffect(() => {
     if (activitiesRef.current.length === 0) return
     let cancelled = false
@@ -285,7 +314,7 @@ export function TimelineView({
       cancelled = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [minuteBucket])
+  }, [currentMinuteBucket])
 
   const placed = useMemo<PlacedActivity[]>(() => {
     return layoutActivities(
@@ -322,7 +351,10 @@ export function TimelineView({
       // A press without a real drag is a click: open a 30-minute default.
       if (Math.abs(state.currentMin - state.startMin) < DRAG_SNAP_MINUTES) {
         const startMin = state.startMin
-        const endMin = Math.min(startMin + 30, 1440)
+        const endMin = Math.min(
+          startMin + CLICK_CREATE_DEFAULT_MINUTES,
+          MINUTES_PER_DAY,
+        )
         setDialog({
           mode: 'create',
           initial: {
@@ -330,7 +362,7 @@ export function TimelineView({
             description: '',
             startMin:
               endMin - startMin < MIN_DURATION_MINUTES
-                ? Math.max(0, endMin - 30)
+                ? Math.max(0, endMin - CLICK_CREATE_DEFAULT_MINUTES)
                 : startMin,
             endMin,
             colorId: DEFAULT_COLOR_ID,
@@ -367,7 +399,7 @@ export function TimelineView({
         const duration = state.origEndMin - state.origStartMin
         startMin = Math.min(
           Math.max(state.origStartMin + state.deltaMin, 0),
-          1440,
+          MINUTES_PER_DAY,
         )
         endMin = startMin + duration
       } else {
@@ -457,7 +489,7 @@ export function TimelineView({
               ...state,
               startMin: state.origStartMin,
               endMin: Math.max(
-                Math.min(currentMin, state.origStartMin + 1440),
+                Math.min(currentMin, state.origStartMin + MINUTES_PER_DAY),
                 state.origStartMin + MIN_DURATION_MINUTES,
               ),
             }
@@ -630,7 +662,7 @@ export function TimelineView({
     let nextEnd = endMin
     if (kind === 'move') {
       const duration = endMin - startMin
-      nextStart = Math.min(Math.max(startMin + deltaMin, 0), 1440)
+      nextStart = Math.min(Math.max(startMin + deltaMin, 0), MINUTES_PER_DAY)
       nextEnd = nextStart + duration
     } else if (kind === 'resize-start') {
       nextStart = Math.min(
@@ -639,7 +671,7 @@ export function TimelineView({
       )
     } else {
       nextEnd = Math.max(
-        Math.min(endMin + deltaMin, startMin + 1440),
+        Math.min(endMin + deltaMin, startMin + MINUTES_PER_DAY),
         startMin + MIN_DURATION_MINUTES,
       )
     }
@@ -670,7 +702,7 @@ export function TimelineView({
   }
 
   const onBlockKeyDown = (e: React.KeyboardEvent, activity: Activity): void => {
-    const step = e.shiftKey ? 15 : 5
+    const step = e.shiftKey ? KEYBOARD_STEP_LARGE_MINUTES : KEYBOARD_STEP_MINUTES
     if (e.key === 'Enter') {
       e.preventDefault()
       openEditDialog(activity)
@@ -716,21 +748,26 @@ export function TimelineView({
         return {
           topPct: pct(drag.startMin),
           heightPct: Math.max(
-            pct(Math.min(drag.startMin + 30, 1440)) - pct(drag.startMin),
-            0.5,
+            pct(
+              Math.min(
+                drag.startMin + CLICK_CREATE_DEFAULT_MINUTES,
+                MINUTES_PER_DAY,
+              ),
+            ) - pct(drag.startMin),
+            MIN_GHOST_HEIGHT_PCT,
           ),
-          label: `${formatMinutes(drag.startMin, locale)} – ${formatMinutes(Math.min(drag.startMin + 30, 1440), locale)}`,
+          label: `${formatMinutes(drag.startMin, locale)} – ${formatMinutes(Math.min(drag.startMin + CLICK_CREATE_DEFAULT_MINUTES, MINUTES_PER_DAY), locale)}`,
         }
       }
       const span = normalizeCreateDrag(drag.startMin, drag.currentMin)
       const top = Math.min(span.startMin, span.endMin)
       const bottom = Math.min(
         Math.max(span.endMin, span.startMin + MIN_DURATION_MINUTES),
-        1440,
+        MINUTES_PER_DAY,
       )
       return {
         topPct: pct(top),
-        heightPct: Math.max(pct(bottom) - pct(top), 0.5),
+        heightPct: Math.max(pct(bottom) - pct(top), MIN_GHOST_HEIGHT_PCT),
         label: `${formatMinutes(span.startMin, locale)} – ${formatMinutes(span.endMin, locale)}`,
       }
     }
@@ -738,13 +775,13 @@ export function TimelineView({
       const duration = drag.origEndMin - drag.origStartMin
       const start = Math.min(
         Math.max(drag.origStartMin + drag.deltaMin, 0),
-        1440,
+        MINUTES_PER_DAY,
       )
       return {
         topPct: pct(start),
         heightPct: Math.max(
-          pct(Math.min(start + duration, 1440)) - pct(start),
-          0.5,
+          pct(Math.min(start + duration, MINUTES_PER_DAY)) - pct(start),
+          MIN_GHOST_HEIGHT_PCT,
         ),
         label: `${formatMinutes(start, locale)} – ${formatMinutes(start + duration, locale)}`,
       }
@@ -752,8 +789,8 @@ export function TimelineView({
     return {
       topPct: pct(drag.startMin),
       heightPct: Math.max(
-        pct(Math.min(drag.endMin, 1440)) - pct(drag.startMin),
-        0.5,
+        pct(Math.min(drag.endMin, MINUTES_PER_DAY)) - pct(drag.startMin),
+        MIN_GHOST_HEIGHT_PCT,
       ),
       label: `${formatMinutes(drag.startMin, locale)} – ${formatMinutes(drag.endMin, locale)}`,
     }
@@ -898,7 +935,7 @@ export function TimelineView({
               viewDayMs,
               timeZone,
             )
-            const spansMidnight = endMin > 1440
+            const spansMidnight = endMin > MINUTES_PER_DAY
             const colors = getPaletteColor(activity.colorId, dark)
             const isSelected = selectedId === activity.id
             const isDragging =
@@ -913,7 +950,7 @@ export function TimelineView({
             // spill below the coloured box (calendar-style) instead of
             // being clipped invisible — the box keeps its true time span.
             const durationMin = endMin - startMin
-            const compact = durationMin < 120
+            const compact = durationMin < COMPACT_LABEL_MAX_MINUTES
             return (
               <div
                 key={activity.id}

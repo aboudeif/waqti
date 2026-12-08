@@ -1,4 +1,11 @@
 import Dexie, { type Table } from 'dexie';
+import { DEFAULT_CITY_ID } from '../../features/prayer/cities';
+import { DEFAULT_METHOD_ID } from '../../features/prayer/methods';
+import {
+  DEFAULT_TIME_ZONE,
+  MS_PER_HOUR,
+  MS_PER_MINUTE,
+} from '../time/timeConstants';
 
 // Dexie schema v1 — see doc 03 §3. Times are UTC epoch ms. Wall-clock
 // display is always derived per the configured IANA zone at render time;
@@ -68,33 +75,42 @@ export interface Settings {
   soundsEnabled: boolean;
 }
 
+/** Default per-category volume (0..1). The single value every volume default derives from. */
+export const DEFAULT_VOLUME = 0.8;
+
 export const DEFAULT_VOLUMES: Volumes = {
-  activity: 0.8,
-  pomodoroWork: 0.8,
-  pomodoroBreak: 0.8,
-  reminder: 0.8,
-  prayer: 0.8,
+  activity: DEFAULT_VOLUME,
+  pomodoroWork: DEFAULT_VOLUME,
+  pomodoroBreak: DEFAULT_VOLUME,
+  reminder: DEFAULT_VOLUME,
+  prayer: DEFAULT_VOLUME,
 };
 
 export const DEFAULT_SETTINGS: Settings = {
   id: 'singleton',
   theme: 'light',
   language: 'en',
-  timeZone: 'Africa/Cairo',
-  cityId: 'alexandria',
-  prayerMethod: 'egyptian',
+  // Defaults are the canonical constants, not re-typed literals — one
+  // source of truth per default (Master Instructions §6.3).
+  timeZone: DEFAULT_TIME_ZONE,
+  cityId: DEFAULT_CITY_ID,
+  prayerMethod: DEFAULT_METHOD_ID,
   volumes: { ...DEFAULT_VOLUMES },
   muted: false,
   soundsEnabled: true,
 };
 
+/** Default Pomodoro durations, minutes (doc 02 FR-B2). */
+export const DEFAULT_WORK_MINUTES = 25;
+export const DEFAULT_BREAK_MINUTES: 5 | 10 = 5;
+
 export const DEFAULT_POMODORO: PomodoroState = {
   id: 'singleton',
   phase: 'work',
   endAtMs: null,
-  remainingMs: 25 * 60 * 1000,
-  workMinutes: 25,
-  breakMinutes: 5,
+  remainingMs: DEFAULT_WORK_MINUTES * MS_PER_MINUTE,
+  workMinutes: DEFAULT_WORK_MINUTES,
+  breakMinutes: DEFAULT_BREAK_MINUTES,
   autoTransition: true,
   completedWorkSessions: 0,
 };
@@ -161,8 +177,12 @@ export async function saveSettings(patch: Partial<Omit<Settings, 'id'>>): Promis
 
 /**
  * Heal a possibly partial volumes object: missing, non-numeric, non-finite,
- * or out-of-range keys fall back to the default (0.8) / are clamped to [0, 1].
+ * or out-of-range keys fall back to the default (DEFAULT_VOLUME) / are clamped to [0, 1].
  * Pure function, unit-tested in src/lib/db/__tests__/db.test.ts.
+ *
+ * This is the SINGLE implementation of volume healing (Master Instructions
+ * §6.2: no duplicated business logic). `settingsStore.normalizeVolumes`
+ * and the audio engine's `normalizeVolumes` both delegate here.
  */
 export function healVolumes(volumes: unknown): Volumes {
   const v = isRecord(volumes) ? volumes : {};
@@ -179,7 +199,7 @@ export function healVolumes(volumes: unknown): Volumes {
 
 /** Deterministic dedup id: kind + entity + the UTC minute bucket. */
 export function firedEventId(kind: FiredKind, entityId: string, instantMs: number): string {
-  const bucket = Math.floor(instantMs / 60_000);
+  const bucket = Math.floor(instantMs / MS_PER_MINUTE);
   return `${kind}:${entityId}:${bucket}`;
 }
 
@@ -202,9 +222,12 @@ export async function markFired(
   return id;
 }
 
+/** Fired-event entries older than this are pruned on boot. */
+export const FIRED_EVENT_RETENTION_MS = 48 * MS_PER_HOUR;
+
 /** Drop fired-event entries older than 48h; run on boot. */
 export async function pruneFiredEvents(): Promise<void> {
-  const cutoff = Date.now() - 48 * 60 * 60 * 1000;
+  const cutoff = Date.now() - FIRED_EVENT_RETENTION_MS;
   await db.firedEvents.where('firedAtMs').below(cutoff).delete();
 }
 

@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Dices, Trash2 } from 'lucide-react'
 import { formatMinutes } from '../../lib/time/timeService'
+import { MINUTES_PER_DAY } from '../../lib/time/timeConstants'
 import { DEFAULT_COLOR_ID, PALETTE, randomColorId } from './palette'
+import { MIN_DURATION_MINUTES } from './layout'
 
 /**
  * Create / edit activity dialog (doc 02 FR-A2).
@@ -29,7 +31,7 @@ export interface ActivityDialogProps {
 }
 
 function toTimeInput(minutes: number): string {
-  const m = ((minutes % 1440) + 1440) % 1440
+  const m = ((minutes % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 }
 
@@ -95,7 +97,11 @@ export function ActivityDialog({
   const spansMidnight =
     startMin !== null && endMinRaw !== null && endMinRaw <= startMin
   const endMin =
-    endMinRaw === null ? null : spansMidnight ? endMinRaw + 1440 : endMinRaw
+    endMinRaw === null
+      ? null
+      : spansMidnight
+        ? endMinRaw + MINUTES_PER_DAY
+        : endMinRaw
   const durationMin =
     startMin !== null && endMin !== null ? Math.max(endMin - startMin, 0) : null
 
@@ -110,7 +116,7 @@ export function ActivityDialog({
       startMin === null ||
       endMin === null ||
       durationMin === null ||
-      durationMin < 1
+      durationMin < MIN_DURATION_MINUTES
     ) {
       setError(
         t('create.invalidTime', 'Please enter a valid start and end time.'),
@@ -221,9 +227,9 @@ export function ActivityDialog({
               <button
                 key={c.id}
                 type="button"
-                aria-label={c.name}
+                aria-label={t(c.nameKey)}
                 aria-pressed={colorId === c.id}
-                title={c.name}
+                title={t(c.nameKey)}
                 onClick={() => setColorId(c.id)}
                 className={`h-8 w-8 rounded-full border-2 ${colorId === c.id ? 'border-neutral-900 dark:border-white' : 'border-transparent'}`}
                 style={{ backgroundColor: c.light.border }}

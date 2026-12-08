@@ -82,21 +82,6 @@
     "locationUnavailable": "الموقع غير متاح. اختر مدينة يدويًا.",
     "maghrib": "المغرب",
     "method": "طريقة الحساب",
-    "methods": {
-      "dubai": "دبي",
-      "egyptian": "الهيئة المصرية العامة للمساحة",
-      "karachi": "جامعة العلوم الإسلامية، كراتشي",
-      "kuwait": "الكويت",
-      "moonsightingCommittee": "لجنة رؤية الهلال",
-      "muslimWorldLeague": "رابطة العالم الإسلامي",
-      "northAmerica": "أمريكا الشمالية (ISNA)",
-      "other": "أخرى",
-      "qatar": "قطر",
-      "singapore": "سنغافورة",
-      "tehran": "معهد الجيوفيزياء، جامعة طهران",
-      "turkey": "تركيا (رئاسة الشؤون الدينية)",
-      "ummAlQura": "جامعة أم القرى، مكة المكرمة"
-    },
     "nextPrayer": "الصلاة التالية",
     "noPrayerLeftToday": "لا توجد صلوات متبقية اليوم",
     "soundNote": "يُشغَّل صوت مخصص لوقت الصلاة عند حلولها إذا كانت الأصوات مفعّلة.",
@@ -120,6 +105,12 @@
     "reminder": "تذكير",
     "save": "حفظ",
     "sound": "الصوت",
+    "soundActivity": "تأكيد",
+    "soundBreakComplete": "رنين الطبل الفولاذي",
+    "soundPrayer": "لحن طويل",
+    "soundReminder": "نغمة تذكير",
+    "soundWorkComplete": "رنين بيزيكاتو",
+    "soundWorkStart": "رنين ناعم",
     "time": "الوقت",
     "title": "التذكيرات",
     "titleLabel": "العنوان (اختياري)",
@@ -157,6 +148,16 @@
     "volumeReminder": "التذكيرات"
   },
   "timeline": {
+    "colors": {
+      "amber": "كهرماني",
+      "blue": "أزرق",
+      "green": "أخضر",
+      "orange": "برتقالي",
+      "rose": "وردي",
+      "slate": "رمادي",
+      "teal": "فيروزي",
+      "violet": "بنفسجي"
+    },
     "block": {
       "continues": "يستمر بعد منتصف الليل",
       "continuesShort": "↳ اليوم التالي",

@@ -1,5 +1,14 @@
 import { TZDate } from '@date-fns/tz'
 import { audioEngine } from '../../features/audio/audioEngine'
+import {
+  DEFAULT_TIME_ZONE,
+  MINUTES_PER_DAY,
+  MS_PER_MINUTE,
+  MS_PER_SECOND,
+} from './timeConstants'
+
+/** Re-exported so existing import sites keep working. */
+export { DEFAULT_TIME_ZONE }
 
 /**
  * Centralized time engine (doc 03 §5, doc 02 NFR-P2).
@@ -10,9 +19,6 @@ import { audioEngine } from '../../features/audio/audioEngine'
  * through TZDate / Intl.DateTimeFormat with an explicit timeZone.
  */
 
-export const DEFAULT_TIME_ZONE = 'Africa/Cairo'
-
-/** Current instant as UTC epoch ms. */
 export function getNowMs(): number {
   return Date.now()
 }
@@ -102,7 +108,7 @@ export function formatClock(
 
 /** "HH:MM" rendering of a minutes-of-day value. */
 export function formatMinutes(minutes: number, locale: string = 'en'): string {
-  const m = ((minutes % 1440) + 1440) % 1440
+  const m = ((minutes % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY
   const h = Math.floor(m / 60)
   const min = m % 60
   return new Intl.DateTimeFormat(locale, {
@@ -130,7 +136,7 @@ export function formatDay(
 
 /** True when both instants fall in the same UTC minute bucket. */
 export function isSameMinute(a: number, b: number): boolean {
-  return Math.floor(a / 60_000) === Math.floor(b / 60_000)
+  return Math.floor(a / MS_PER_MINUTE) === Math.floor(b / MS_PER_MINUTE)
 }
 
 /** True when both instants fall on the same calendar day in `timeZone`. */
@@ -140,7 +146,7 @@ export function isSameDay(a: number, b: number, timeZone: string = DEFAULT_TIME_
 
 /** UTC minute bucket of an instant (used for fired-event dedup ids). */
 export function minuteBucket(epochMs: number): number {
-  return Math.floor(epochMs / 60_000)
+  return Math.floor(epochMs / MS_PER_MINUTE)
 }
 
 // ---------------------------------------------------------------------------
@@ -172,7 +178,7 @@ class TimeBus {
 
   private start(): void {
     if (this.intervalId !== null) return
-    this.intervalId = setInterval(() => this.emit(), 1000)
+    this.intervalId = setInterval(() => this.emit(), MS_PER_SECOND)
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', this.boundEmit)
     }

@@ -11,6 +11,7 @@ import {
 import {
   db,
   DEFAULT_POMODORO,
+  DEFAULT_VOLUMES,
   ensureDefaults,
   firedEventId,
   getSettings,
@@ -20,6 +21,7 @@ import {
   type PomodoroState,
   type Settings,
 } from '../../lib/db/db';
+import { MS_PER_MINUTE, MS_PER_SECOND } from '../../lib/time/timeConstants';
 import { audioEngine } from '../audio/audioEngine';
 import type { AudioCategory } from '../audio/sounds';
 import { showToast } from '../notifications/toastStore';
@@ -39,7 +41,7 @@ import PomodoroSettings, {
 } from './PomodoroSettings';
 
 /** A transition that happened long ago plays no sound (stale recovery). */
-const FRESH_TRANSITION_MS = 60_000;
+const FRESH_TRANSITION_MS = MS_PER_MINUTE;
 
 const SIZE = 120;
 const CENTER = SIZE / 2;
@@ -233,7 +235,7 @@ export default function PomodoroTimer() {
       void checkTransitions(atNow);
     };
     tick();
-    const id = setInterval(tick, 1000);
+    const id = setInterval(tick, MS_PER_SECOND);
     document.addEventListener('visibilitychange', tick);
     window.addEventListener('focus', tick);
     return () => {
@@ -298,7 +300,7 @@ export default function PomodoroTimer() {
       const nextPhase = current.phase === 'work' ? 'break' : 'work';
       const duration =
         (nextPhase === 'work' ? current.workMinutes : current.breakMinutes) *
-        60_000;
+        MS_PER_MINUTE;
       void saveState({
         ...current,
         phase: nextPhase,
@@ -324,13 +326,13 @@ export default function PomodoroTimer() {
     if (patch.workMinutes !== undefined) {
       next.workMinutes = patch.workMinutes;
       if (!isRunning(next) && next.phase === 'work') {
-        next.remainingMs = patch.workMinutes * 60_000;
+        next.remainingMs = patch.workMinutes * MS_PER_MINUTE;
       }
     }
     if (patch.breakMinutes !== undefined) {
       next.breakMinutes = patch.breakMinutes;
       if (!isRunning(next) && next.phase === 'break') {
-        next.remainingMs = patch.breakMinutes * 60_000;
+        next.remainingMs = patch.breakMinutes * MS_PER_MINUTE;
       }
     }
     if (patch.autoTransition !== undefined) {
@@ -343,13 +345,8 @@ export default function PomodoroTimer() {
       patch.muted !== undefined
     ) {
       const volumes = {
-        ...(s?.volumes ?? {
-          activity: 0.8,
-          pomodoroWork: 0.8,
-          pomodoroBreak: 0.8,
-          reminder: 0.8,
-          prayer: 0.8,
-        }),
+        ...DEFAULT_VOLUMES,
+        ...(s?.volumes ?? {}),
         ...(patch.pomodoroWorkVolume !== undefined
           ? { pomodoroWork: patch.pomodoroWorkVolume }
           : {}),
@@ -392,8 +389,8 @@ export default function PomodoroTimer() {
     workMinutes: pomo.workMinutes,
     breakMinutes: pomo.breakMinutes,
     autoTransition: pomo.autoTransition,
-    pomodoroWorkVolume: settings?.volumes.pomodoroWork ?? 0.8,
-    pomodoroBreakVolume: settings?.volumes.pomodoroBreak ?? 0.8,
+    pomodoroWorkVolume: settings?.volumes.pomodoroWork ?? DEFAULT_VOLUMES.pomodoroWork,
+    pomodoroBreakVolume: settings?.volumes.pomodoroBreak ?? DEFAULT_VOLUMES.pomodoroBreak,
     muted: settings?.muted ?? false,
   };
 

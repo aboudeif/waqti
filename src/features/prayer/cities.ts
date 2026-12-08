@@ -1,9 +1,17 @@
+import { MS_PER_MINUTE, MS_PER_SECOND } from '../../lib/time/timeConstants'
+
 /**
  * City table (doc 03 §7, FR-D3). Data only — never hardcoded prayer times.
  * Default: Alexandria { lat: 31.1975, lon: 29.8925, timeZone: 'Africa/Cairo' }.
  * A city entry may also be created from geolocation coordinates via
  * customCity() / findNearestCity().
  */
+
+/** Mean Earth radius, kilometres (haversine). */
+const EARTH_RADIUS_KM = 6371
+/** Geolocation request budget: 10 s to answer, 1 min cached position. */
+const GEOLOCATION_TIMEOUT_MS = 10 * MS_PER_SECOND
+const GEOLOCATION_MAX_AGE_MS = MS_PER_MINUTE
 
 export interface City {
   id: string
@@ -150,7 +158,7 @@ export function distanceKm(
   lat2: number,
   lon2: number,
 ): number {
-  const r = 6371
+  const r = EARTH_RADIUS_KM
   const dLat = ((lat2 - lat1) * Math.PI) / 180
   const dLon = ((lon2 - lon1) * Math.PI) / 180
   const a =
@@ -232,7 +240,7 @@ export function detectCityFromGeolocation(
         })
       },
       (error) => reject(error),
-      { timeout: 10_000, maximumAge: 60_000, ...options },
+      { timeout: GEOLOCATION_TIMEOUT_MS, maximumAge: GEOLOCATION_MAX_AGE_MS, ...options },
     )
   })
 }

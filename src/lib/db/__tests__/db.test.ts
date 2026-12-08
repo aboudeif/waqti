@@ -1,5 +1,33 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_VOLUMES, healVolumes } from '../db'
+import {
+  DEFAULT_BREAK_MINUTES,
+  DEFAULT_POMODORO,
+  DEFAULT_SETTINGS,
+  DEFAULT_VOLUMES,
+  DEFAULT_WORK_MINUTES,
+  healVolumes,
+} from '../db'
+import { DEFAULT_TIME_ZONE, MS_PER_MINUTE } from '../../time/timeConstants'
+import { DEFAULT_CITY_ID } from '../../../features/prayer/cities'
+import { DEFAULT_METHOD_ID } from '../../../features/prayer/methods'
+
+describe('canonical defaults', () => {
+  it('DEFAULT_SETTINGS uses the single source of truth per default', () => {
+    // Regression (compliance audit 2026-12-08): DEFAULT_SETTINGS re-typed
+    // the timezone/city/method literals instead of the canonical constants.
+    expect(DEFAULT_SETTINGS.timeZone).toBe(DEFAULT_TIME_ZONE)
+    expect(DEFAULT_SETTINGS.cityId).toBe(DEFAULT_CITY_ID)
+    expect(DEFAULT_SETTINGS.prayerMethod).toBe(DEFAULT_METHOD_ID)
+  })
+
+  it('DEFAULT_POMODORO derives its remaining time from the work default', () => {
+    expect(DEFAULT_POMODORO.workMinutes).toBe(DEFAULT_WORK_MINUTES)
+    expect(DEFAULT_POMODORO.breakMinutes).toBe(DEFAULT_BREAK_MINUTES)
+    expect(DEFAULT_POMODORO.remainingMs).toBe(
+      DEFAULT_WORK_MINUTES * MS_PER_MINUTE,
+    )
+  })
+})
 
 describe('healVolumes', () => {
   it('fills missing keys with defaults', () => {

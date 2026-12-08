@@ -82,21 +82,6 @@
     "locationUnavailable": "Location is unavailable. Choose a city manually.",
     "maghrib": "Maghrib",
     "method": "Calculation method",
-    "methods": {
-      "dubai": "Dubai",
-      "egyptian": "Egyptian General Authority of Survey",
-      "karachi": "University of Islamic Sciences, Karachi",
-      "kuwait": "Kuwait",
-      "moonsightingCommittee": "Moonsighting Committee",
-      "muslimWorldLeague": "Muslim World League",
-      "northAmerica": "North America (ISNA)",
-      "other": "Other",
-      "qatar": "Qatar",
-      "singapore": "Singapore",
-      "tehran": "Institute of Geophysics, University of Tehran",
-      "turkey": "Turkey (Diyanet)",
-      "ummAlQura": "Umm Al-Qura University, Makkah"
-    },
     "nextPrayer": "Next prayer",
     "noPrayerLeftToday": "No prayers left today",
     "soundNote": "A dedicated prayer sound plays at prayer time when sounds are enabled.",
@@ -120,6 +105,12 @@
     "reminder": "Reminder",
     "save": "Save",
     "sound": "Sound",
+    "soundActivity": "Confirmation",
+    "soundBreakComplete": "Steel drum chime",
+    "soundPrayer": "Long melody",
+    "soundReminder": "Reminder jingle",
+    "soundWorkComplete": "Pizzicato chime",
+    "soundWorkStart": "Soft chime",
     "time": "Time",
     "title": "Reminders",
     "titleLabel": "Title (optional)",
@@ -157,6 +148,16 @@
     "volumeReminder": "Reminders"
   },
   "timeline": {
+    "colors": {
+      "amber": "Amber",
+      "blue": "Blue",
+      "green": "Green",
+      "orange": "Orange",
+      "rose": "Rose",
+      "slate": "Slate",
+      "teal": "Teal",
+      "violet": "Violet"
+    },
     "block": {
       "continues": "continues past midnight",
       "continuesShort": "↳ next day",
