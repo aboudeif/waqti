@@ -4,6 +4,18 @@ All notable changes to Waqti (وقتي) are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.3] — 2026-12-08
+
+### Fixed
+
+- **Header date ignored the configured timezone** — the header date was
+  always rendered in the Africa/Cairo default, even after the user
+  picked a different timezone in settings (the timeline already used
+  the configured zone). The header now resolves the zone from stored
+  settings the same way the timeline does, falling back to the default
+  when storage is unavailable; tests cover both the configured zone
+  and the fallback.
+
 ## [0.1.2] — 2026-12-08
 
 Technical Requirements compliance cleanup (Master Instructions §6.2
