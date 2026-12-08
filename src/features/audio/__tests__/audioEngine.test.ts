@@ -61,26 +61,36 @@ class FakeAudioContext {
   decodeAudioData = vi.fn(async () => ({ duration: 1 }) as AudioBuffer);
 }
 
-vi.mock('../../../lib/db/db', () => ({
-  DEFAULT_VOLUMES: {
-    activity: 0.8,
-    pomodoroWork: 0.8,
-    pomodoroBreak: 0.8,
-    reminder: 0.8,
-    prayer: 0.8,
-  },
-  getSettings: vi.fn(async () => ({
-    volumes: {
+vi.mock('../../../lib/db/db', async (importOriginal) => {
+  // The mock replaces only the IO boundary (getSettings) and the
+  // default-volumes value. `healVolumes` is a pure function — the audio
+  // engine delegates to the real one, so the mock must re-export it
+  // (compliance audit 2026-12-08: the engine no longer carries its own
+  // copy of the volume-healing logic).
+  const actual =
+    await importOriginal<typeof import('../../../lib/db/db')>()
+  return {
+    DEFAULT_VOLUMES: {
       activity: 0.8,
       pomodoroWork: 0.8,
       pomodoroBreak: 0.8,
       reminder: 0.8,
       prayer: 0.8,
     },
-    muted: false,
-    soundsEnabled: true,
-  })),
-}));
+    healVolumes: actual.healVolumes,
+    getSettings: vi.fn(async () => ({
+      volumes: {
+        activity: 0.8,
+        pomodoroWork: 0.8,
+        pomodoroBreak: 0.8,
+        reminder: 0.8,
+        prayer: 0.8,
+      },
+      muted: false,
+      soundsEnabled: true,
+    })),
+  }
+});
 
 describe('AudioEngine', () => {
   let ctx: FakeAudioContext;
