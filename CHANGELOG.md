@@ -4,6 +4,19 @@ All notable changes to Waqti (وقتي) are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] — 2026-12-30
+
+### Added
+
+- **Desktop app (Tauri 2)** — Waqti now ships as a real desktop
+  application with a single-file installer per platform (Windows
+  setup .exe and MSI, macOS .dmg, Linux .deb/.rpm/.AppImage) from
+  GitHub Releases. Same local-first app: no account, no backend, no
+  tracking; data stays on the device. Installers are unsigned, so
+  Windows SmartScreen / macOS Gatekeeper warn on first launch.
+- Waqti clock icon (desktop + favicon), replacing the generic
+  scaffold favicon.
+
 ## [0.1.3] — 2026-12-08
 
 ### Fixed

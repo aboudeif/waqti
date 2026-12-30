@@ -1,0 +1,17 @@
+[package]
+name = "waqti"
+version = "0.2.0"
+edition = "2021"
+license = "MIT"
+description = "Waqti (وقتي) — local-first daily time management desktop app. No account, no backend, no tracking."
+authors = ["Abdullah (aboudeif)"]
+
+[lib]
+name = "waqti_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }

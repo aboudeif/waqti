@@ -1,0 +1,45 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Waqti",
+  "version": "0.2.0",
+  "identifier": "com.aboudeif.waqti",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://127.0.0.1:5173",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Waqti — وقتي",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 900,
+        "minHeight": 600,
+        "center": true,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; font-src 'self' data:"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "publisher": "Abdullah (aboudeif)",
+    "copyright": "Copyright © 2026 Abdullah (aboudeif). MIT License.",
+    "category": "Productivity",
+    "shortDescription": "Your day, under control — local-first daily time management",
+    "longDescription": "Waqti (وقتي) is an open-source, local-first daily time-management desktop app: one interactive 24-hour timeline with activities, a Pomodoro timer, custom reminders, and prayer times, in English and Arabic (full RTL). No account, no backend, no tracking — all data stays on your device.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}

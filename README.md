@@ -4,7 +4,7 @@ An open-source, personal, local-first daily time-management app. One screen show
 whole day as an interactive 24-hour timeline, with a Pomodoro timer,
 custom reminders, and prayer times — in English and Arabic (full RTL).
 
-> Status: v0.1.3, 2026-12-08 — MVP plus fix rounds from Abdullah's
+> Status: v0.2.0, 2026-12-30 — desktop release (Tauri) — MVP plus fix rounds from Abdullah's
 > testing (readable activity labels, dialogs always on top, header date
 > in the configured timezone, completed Technical Requirements
 > compliance cleanup). Unit/component tests: 178/178 pass; lint and
@@ -137,11 +137,16 @@ as the sounds, so one event never shows twice).
 
 ## Download
 
-Ready-to-run static web build (no installer, no account, no backend):
-[waqti-0.1.3-web.zip](https://github.com/aboudeif/waqti/releases/download/v0.1.3/waqti-0.1.3-web.zip)
-— unzip, serve the folder locally (for example
-`python3 -m http.server 4173`), and open http://127.0.0.1:4173.
-All releases: https://github.com/aboudeif/waqti/releases
+Desktop app (single installer, no account, no backend):
+
+- **Windows:** [Waqti_0.2.0_x64-setup.exe](https://github.com/aboudeif/waqti/releases/download/v0.2.0/Waqti_0.2.0_x64-setup.exe)
+  (MSI also attached to the release)
+- All platforms (macOS .dmg, Linux .deb/.rpm/.AppImage) and
+  SHA256SUMS: https://github.com/aboudeif/waqti/releases/tag/v0.2.0
+
+Installers are unsigned, so Windows SmartScreen and macOS Gatekeeper
+warn on first launch (Windows: "More info" → "Run anyway"; macOS:
+right-click → Open). Verify your download against `SHA256SUMS`.
 
 ## Getting started
 
