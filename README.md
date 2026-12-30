@@ -4,12 +4,11 @@ An open-source, personal, local-first daily time-management app. One screen show
 whole day as an interactive 24-hour timeline, with a Pomodoro timer,
 custom reminders, and prayer times — in English and Arabic (full RTL).
 
-> Status: v0.1.1, 2026-12-06 — MVP plus the five fixes from Abdullah's
-> first test round (readable activity labels, dialogs always on top,
-> "Current time" range label, settings without percentages or NaN, and
-> notification toasts). Unit/component tests: 172/172 pass; E2E
-> (Playwright, Chromium): 23/23 pass; lint and typecheck clean;
-> production build succeeds. See `CHANGELOG.md`.
+> Status: v0.1.3, 2026-12-08 — MVP plus fix rounds from Abdullah's
+> testing (readable activity labels, dialogs always on top, header date
+> in the configured timezone, completed Technical Requirements
+> compliance cleanup). Unit/component tests: 178/178 pass; lint and
+> typecheck clean; production build succeeds. See `CHANGELOG.md`.
 
 No accounts, no registration, no backend, no analytics. All data
 (activities, reminders, Pomodoro state, settings, notification history)
@@ -136,6 +135,14 @@ shown as a small toast with a message and an animated canvas visual,
 auto-dismissing after 15 seconds (deduped by the same fired-event log
 as the sounds, so one event never shows twice).
 
+## Download
+
+Ready-to-run static web build (no installer, no account, no backend):
+[waqti-0.1.3-web.zip](https://github.com/aboudeif/waqti/releases/download/v0.1.3/waqti-0.1.3-web.zip)
+— unzip, serve the folder locally (for example
+`python3 -m http.server 4173`), and open http://127.0.0.1:4173.
+All releases: https://github.com/aboudeif/waqti/releases
+
 ## Getting started
 
 Requires **Node.js 22+** (Vitest 5 needs Node ≥ 22.12; Playwright 1.65
@@ -153,7 +160,7 @@ No environment variables, no API keys, no backend to configure.
 ## Testing
 
 ```sh
-npm test             # Vitest unit + component tests (21 files, 172 tests)
+npm test             # Vitest unit + component tests (21 files, 178 tests)
 npm run test:watch   # Vitest in watch mode
 npm run test:coverage  # Vitest with v8 coverage (text + lcov + html in coverage/)
 npm run test:e2e       # Playwright E2E, Chromium, against the production build (23 tests)

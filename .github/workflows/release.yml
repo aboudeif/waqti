@@ -1,0 +1,97 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build web package and publish release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Unit & component tests
+        run: npm test
+        env:
+          TZ: UTC
+      - name: Build static web package (relative paths)
+        run: |
+          npx tsc -b
+          npx vite build --base=./
+      - name: Package release assets
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          PKG="waqti-${VERSION}-web"
+          mkdir -p "package/${PKG}"
+          cp -r dist/. "package/${PKG}/"
+          cp LICENSE "package/${PKG}/LICENSE"
+          cat > "package/${PKG}/RUNNING.md" <<'EOF'
+          # Running Waqti
+
+          This is the static web build of Waqti (وقتي). No account, no
+          backend, no tracking — all data stays in your browser
+          (IndexedDB + localStorage).
+
+          Serve this folder with any static file server, for example:
+
+              python3 -m http.server 4173
+
+          then open http://127.0.0.1:4173 in your browser.
+          Opening index.html directly from disk may be blocked by the
+          browser's module security rules, so a local server is the
+          supported way.
+
+          License: MIT (see LICENSE). Bundled sounds are CC0.
+          EOF
+          (cd package && zip -r "../${PKG}.zip" "${PKG}")
+          sha256sum "${PKG}.zip" > SHA256SUMS.txt
+          ls -la "${PKG}.zip" SHA256SUMS.txt
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          cat > release-notes.md <<EOF
+          ## Waqti (وقتي) ${GITHUB_REF_NAME}
+
+          Local-first daily time management in one screen: an interactive
+          24-hour timeline, Pomodoro timer, custom reminders, and prayer
+          times — in English and Arabic (full RTL). No accounts, no
+          backend, no analytics; all data stays in your browser.
+
+          ### Download
+
+          - **waqti-${VERSION}-web.zip** — ready-to-run static web build.
+            Unzip it and serve the folder locally (for example
+            \`python3 -m http.server 4173\`), then open
+            http://127.0.0.1:4173. See RUNNING.md inside the zip.
+          - **SHA256SUMS.txt** — checksum to verify the download.
+
+          This is a web package, not a desktop installer, so there is no
+          code signing involved.
+
+          ### Verification
+
+          Lint, typecheck, and the unit/component test suite run in CI
+          before packaging. Known limits: reminder sounds still await a
+          by-ear human check, and iOS Safari audio is untested on a real
+          device.
+
+          License: MIT. Bundled sounds are CC0.
+          EOF
+          gh release create "${GITHUB_REF_NAME}" \
+            "waqti-${VERSION}-web.zip" SHA256SUMS.txt \
+            --title "Waqti ${GITHUB_REF_NAME}" \
+            --notes-file release-notes.md \
+            --verify-tag
